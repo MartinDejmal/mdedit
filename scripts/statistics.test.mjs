@@ -69,7 +69,10 @@ test('status statistics follow content, Unicode, cursor, save, undo and file swi
     });
     await expectText('.status-cursor', `Ln 2, Col ${Array.from('Žluťoučký kůň 😀').length + 1}`);
     await page.waitForFunction(() => document.activeElement?.classList.contains('ProseMirror'));
-    await page.keyboard.press('ArrowLeft');
+    await page.evaluate(() => {
+      const editor = document.querySelector('.ProseMirror').editor;
+      editor.commands.setTextSelection(editor.state.doc.content.size - 3); // before the emoji's UTF-16 surrogate pair
+    });
     await expectText('.status-cursor', `Ln 2, Col ${Array.from('Žluťoučký kůň ').length + 1}`);
     // With a backwards selection, report the active end rather than its sorted start.
     await page.evaluate(() => {

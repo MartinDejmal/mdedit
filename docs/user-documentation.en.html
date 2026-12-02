@@ -91,14 +91,14 @@ tr{break-inside:avoid}
 <li><strong>File → New</strong>: with Files visible and a folder selected, creates an empty <code>Untitled.md</code> on disk immediately. If the name exists, it uses <code>Untitled 2.md</code>, and so on. The new file opens as Saved. Without a selected folder, or with Files hidden, New creates an untitled document only in the editor.</li>
 <li><strong>Save</strong> saves the current document, asking for a path when it is untitled. <strong>Save As…</strong> always asks for a new path. The app does not automatically save every keystroke.</li>
 <li><strong>Recent Files</strong> lists recently opened files. When launched without a file argument, the app attempts to reopen the last document.</li>
+<li>Each open document has its own tab. <strong>File → New</strong>, Open, Recent Files and dropped files create tabs; a file that is already open activates its existing tab. Content, position, Markdown source mode and Undo/Redo history are preserved per tab. Click a tab to switch or its × button to close it. Closing the active tab selects its neighbor; closing the last tab returns to the start screen.</li>
 <li><strong>Reload from disk</strong> reads the current file again. Changes made by another application produce a reload warning; unsaved text is not overwritten automatically.</li>
-</ul><p class="note"><strong>Modified</strong> means changes relative to the saved baseline. Merely opening or normalizing Markdown is not a user edit. Undo can return the document to Saved. Undo/Redo history resets when another document is loaded or the file is reloaded.</p>
+</ul><p class="note"><strong>Modified</strong> means changes relative to the saved baseline. Merely opening or normalizing Markdown is not a user edit. Undo can return the document to Saved. Each tab has its own Undo/Redo history.</p>
 </section>
 
 <section id="unsaved"><h2>Unsaved changes and confirmation dialogs</h2>
-<p>Switching files in Files shows <strong>Save changes before switching files?</strong> only when the current document has changed. <strong>Save</strong> saves and continues, <strong>Discard</strong> drops changes, and <strong>Cancel</strong> keeps editing. Cancelling Save As or a write failure stops the switch. After a successful switch, the editor scrolls to the start of the new file; cancelling preserves the viewport position in the current document.</p>
-<p>New, regular Open, reload and closing the window use <strong>Discard unsaved changes?</strong> with <strong>Discard / Keep Editing</strong>. To preserve changes, select Keep Editing, save, and repeat the action. The window close button respects this protection.</p>
-<p>Deleting the open file through Files is a separate operation: it deletes the disk file and, when the document is modified, also warns that unsaved edits will be lost.</p>
+<p>Closing a tab with unsaved edits offers <strong>Save / Discard / Cancel</strong>. Cancel keeps the tab open. When closing the window, the app handles each modified tab in turn; a failed save or Cancel keeps the window open. Shift-click replacement of the current tab uses the same protection.</p>
+<p>Deleting a file through Files first protects unsaved changes in any tab for that file. Rename and move update the path in every matching tab.</p>
 </section>
 
 <section id="browser"><h2>File browser: folders and file operations</h2>
@@ -106,7 +106,8 @@ tr{break-inside:avoid}
 <ul><li>Click a folder to select it and expand/collapse it. Click the root row to select the root. The selected directory is the destination for New and New folder.</li>
 <li><strong>Parent folder</strong> moves the entire tree one directory up; it is disabled at a drive/share root. <strong>Refresh folder</strong> reloads the tree.</li>
 <li><strong>New folder</strong> asks for a name and creates a directory inside the selected folder. Existing destinations are never replaced.</li>
-<li>Click a file to open it. Click an already selected row, or press <strong>F2</strong>, to rename it. Names must end in <code>.md</code> and cannot contain path separators or reserved characters.</li>
+<li>By default, clicking an unopened file creates a tab; <strong>Shift-click</strong> replaces the current tab. Change this in <strong>Settings → Open files from the file browser in new tabs</strong>. When disabled, a regular click replaces the current tab and Shift-click opens a new one. An already open file always activates its existing tab. Click-to-rename remains available on the selected active file; F2 and the context menu also work.</li>
+<li>File names must end in <code>.md</code> and cannot contain path separators or reserved characters.</li>
 <li>Move a file by dragging it onto a folder or the root row. The destination folder expands after the move. An existing file with the same name causes an error instead of being overwritten.</li>
 <li>Right-click a file for <strong>Open, Rename…, Move to folder…, Delete…</strong>. Move to folder opens a destination picker. A folder context menu can open that folder as the tree root or create a new folder.</li>
 <li><strong>Delete</strong> or Delete… requires confirmation. Deletion is permanent; the app does not use the recycle bin. Confirming deletion of the open document opens an empty untitled document.</li>
@@ -138,6 +139,7 @@ tr{break-inside:avoid}
 <table><thead><tr><th>Action</th><th>Shortcut</th></tr>
 </thead><tbody><tr><td>New document</td><td>Ctrl/Cmd+N</td></tr>
 <tr><td>Open</td><td>Ctrl/Cmd+O</td></tr>
+<tr><td>Switch tabs / close active tab</td><td>Ctrl/Cmd+Tab / Ctrl/Cmd+W</td></tr>
 <tr><td>Save / Save As</td><td>Ctrl/Cmd+S / Ctrl/Cmd+Shift+S</td></tr>
 <tr><td>Reload</td><td>Ctrl/Cmd+Alt+R</td></tr>
 <tr><td>Undo / Redo</td><td>Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z</td></tr>

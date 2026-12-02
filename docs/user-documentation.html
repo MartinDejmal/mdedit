@@ -91,14 +91,14 @@ tr{break-inside:avoid}
 <li><strong>File → New</strong>: při otevřeném Files a vybrané složce se rovnou vytvoří prázdný soubor <code>Untitled.md</code>. Pokud jméno existuje, použije se <code>Untitled 2.md</code> atd. Soubor se otevře jako Saved. Bez vybrané složky nebo při skrytém filebrowseru vznikne pouze nepojmenovaný dokument v editoru.</li>
 <li><strong>Save</strong> uloží současný dokument. U nepojmenovaného dokumentu nejprve vybere cestu; <strong>Save As…</strong> vybere novou cestu vždy. Aplikace neukládá automaticky každý stisk klávesy.</li>
 <li><strong>Recent Files</strong> nabízí poslední soubory. Při spuštění se bez předaného souboru aplikace pokusí obnovit poslední otevřený dokument.</li>
+<li>Každý otevřený dokument má vlastní kartu. <strong>File → New</strong>, Open, Recent Files a přetažení souboru vytvoří kartu; již otevřený soubor se přepne na svou existující kartu. Obsah, pozice, režim Markdown zdroje a Undo/Redo historie se mezi kartami zachovají. Karty lze přepnout kliknutím nebo zavřít křížkem. Po zavření aktivní karty se vybere sousední; po zavření poslední se zobrazí úvodní obrazovka.</li>
 <li><strong>Reload from disk</strong> načte aktuální soubor znovu. Když soubor změní jiná aplikace, zobrazí se doporučení reloadu; neuložený text se nepřepisuje automaticky.</li>
-</ul><p class="note"><strong>Modified</strong> znamená změny proti uloženému stavu. Pouhé otevření nebo převod Markdownu do editoru není uživatelská úprava. Undo může vrátit stav na Saved. Historie Undo/Redo se při otevření jiného dokumentu nebo reloadu vynuluje.</p>
+</ul><p class="note"><strong>Modified</strong> znamená změny proti uloženému stavu. Pouhé otevření nebo převod Markdownu do editoru není uživatelská úprava. Undo může vrátit stav na Saved. Každá karta má vlastní historii Undo/Redo.</p>
 </section>
 
 <section id="unsaved"><h2>Neuložené změny a potvrzovací dialogy</h2>
-<p>Při přepnutí souboru ve Files se dialog <strong>Save changes before switching files?</strong> ukáže jen u změněného dokumentu. <strong>Save</strong> uloží a pokračuje, <strong>Discard</strong> změny zahodí, <strong>Cancel</strong> ponechá dokument otevřený. Zrušené Save As nebo chyba zápisu přepnutí zastaví. Po úspěšném přepnutí se editor posune na začátek nového souboru; zrušení přepnutí zachová pozici v aktuálním dokumentu.</p>
-<p>Při New, běžném Open, reloadu nebo zavření okna používá aplikace potvrzení <strong>Discard unsaved changes?</strong> s volbami <strong>Discard / Keep Editing</strong>. Pokud chcete změny zachovat, zvolte Keep Editing, uložte dokument a akci zopakujte. Křížek okna respektuje tuto ochranu.</p>
-<p>Potvrzené smazání otevřeného souboru ve Files je jiné: maže soubor z disku a při neuloženém dokumentu upozorní také na ztrátu jeho změn.</p>
+<p>Zavření karty s neuloženými změnami nabízí <strong>Save / Discard / Cancel</strong>. Cancel kartu ponechá. Při zavírání okna se aplikace postupně zeptá na každou změněnou kartu; pokud se ukládání nezdaří nebo zvolíte Cancel, okno zůstane otevřené. Nahrazení aktuální karty pomocí Shift-kliknutí má stejnou ochranu.</p>
+<p>Potvrzené smazání souboru ve Files nejprve ochrání neuložené změny jeho otevřené karty. Přejmenování a přesun aktualizují cestu ve všech odpovídajících kartách.</p>
 </section>
 
 <section id="browser"><h2>Filebrowser: složky a souborové operace</h2>
@@ -106,7 +106,8 @@ tr{break-inside:avoid}
 <ul><li>Kliknutí na složku ji vybere a rozbalí/sbalí. Kliknutí na kořenový řádek vybere kořen. Vybraná složka je cílem New a New folder.</li>
 <li><strong>Parent folder</strong> posune celý strom o adresář výše; na kořeni disku či sdílení je vypnuté. <strong>Refresh folder</strong> znovu načte strom.</li>
 <li><strong>New folder</strong> nechá zadat jméno a vytvoří novou složku uvnitř vybrané složky. Existující cíl se nepřepisuje.</li>
-<li>První klik na soubor ho otevře. Klik na již vybraný řádek nebo <strong>F2</strong> otevře přejmenování. Jméno musí končit <code>.md</code> a nesmí obsahovat oddělovače cesty či rezervované znaky.</li>
+<li>Ve výchozím nastavení běžný klik na neotevřený soubor vytvoří novou kartu; <strong>Shift-klik</strong> nahradí aktuální kartu. Volbu lze změnit v <strong>Settings → Open files from the file browser in new tabs</strong>. Při vypnuté volbě běžný klik aktuální kartu nahradí a Shift-klik otevře novou. Již otevřený soubor se vždy přepne na existující kartu. Přejmenování kliknutím zůstává dostupné na vybraném aktivním souboru; použít lze také F2 nebo kontextové menu.</li>
+<li>Jméno při přejmenování musí končit <code>.md</code> a nesmí obsahovat oddělovače cesty či rezervované znaky.</li>
 <li>Soubor přesuňte tažením na složku nebo na kořenový řádek. Po přesunu se cílová složka rozbalí. Pokud cíl se stejným názvem existuje, operace skončí chybou a nepřepíše jej.</li>
 <li>Pravé tlačítko na souboru nabízí <strong>Open, Rename…, Move to folder…, Delete…</strong>. Move to folder otevře výběr cílové složky. Pravé tlačítko na složce nabízí její otevření jako kořen stromu a New folder.</li>
 <li><strong>Delete</strong> nebo Delete… žádá potvrzení. Smazání je trvalé; aplikace nepoužívá koš. Smazání otevřeného dokumentu po potvrzení otevře prázdný nepojmenovaný dokument.</li>
@@ -138,6 +139,7 @@ tr{break-inside:avoid}
 <table><thead><tr><th>Akce</th><th>Zkratka</th></tr>
 </thead><tbody><tr><td>Nový dokument</td><td>Ctrl/Cmd+N</td></tr>
 <tr><td>Otevřít</td><td>Ctrl/Cmd+O</td></tr>
+<tr><td>Přepnout kartu / zavřít aktivní kartu</td><td>Ctrl/Cmd+Tab / Ctrl/Cmd+W</td></tr>
 <tr><td>Uložit / Uložit jako</td><td>Ctrl/Cmd+S / Ctrl/Cmd+Shift+S</td></tr>
 <tr><td>Reload</td><td>Ctrl/Cmd+Alt+R</td></tr>
 <tr><td>Undo / Redo</td><td>Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z</td></tr>

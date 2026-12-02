@@ -14,6 +14,7 @@ interface StatusBarProps {
   filePath: string | null;
   hasActiveDocument: boolean;
   hasExternalChangeWarning: boolean;
+  documentKey: string;
 }
 
 export default function StatusBar({
@@ -24,8 +25,9 @@ export default function StatusBar({
   filePath,
   hasActiveDocument,
   hasExternalChangeWarning,
+  documentKey,
 }: StatusBarProps) {
-  const renderedStatistics = useDocumentStatistics(editor);
+  const renderedStatistics = useDocumentStatistics(editor, documentKey);
   const statistics = useMemo(() => {
     if (!source) return renderedStatistics;
     const text = source.text.replace(/\r\n?/g, "\n");

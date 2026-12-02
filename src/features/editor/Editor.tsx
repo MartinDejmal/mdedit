@@ -25,6 +25,9 @@ interface EditorProps {
   sourceDocumentRevision: number;
   onSourceChange: (text: string) => void;
   onSourceCursor: (offset: number) => void;
+  sourceCursor: number;
+  sourceScrollTop: number;
+  sourceReadOnly: boolean;
   editor: Editor | null;
   zoom: number;
   viewportRef: RefObject<HTMLDivElement>;
@@ -36,10 +39,11 @@ interface EditorProps {
   isOutlineVisible: boolean;
   outlineSidebarWidth: number;
   onOutlineWidthChange: (width: number) => void;
+  documentKey: string;
 }
 
 export default function EditorArea({
-  sourceMode, sourceText, sourceDocumentRevision, onSourceChange, onSourceCursor,
+  sourceMode, sourceText, sourceDocumentRevision, onSourceChange, onSourceCursor, sourceCursor, sourceScrollTop, sourceReadOnly,
   editor,
   zoom,
   viewportRef,
@@ -51,6 +55,7 @@ export default function EditorArea({
   isOutlineVisible,
   outlineSidebarWidth,
   onOutlineWidthChange,
+  documentKey,
 }: EditorProps) {
   const [outlineHeadings, setOutlineHeadings] = useState<OutlineHeading[]>([]);
   const [activeHeadingId, setActiveHeadingId] = useState<string | null>(null);
@@ -99,7 +104,7 @@ export default function EditorArea({
       editor.off("update", updateOutline);
       editor.off("selectionUpdate", updateActiveHeading);
     };
-  }, [editor, updateActiveHeading, updateOutline]);
+  }, [editor, updateActiveHeading, updateOutline, documentKey]);
 
   const handleSelectHeading = useCallback(
     (heading: OutlineHeading) => {
@@ -162,7 +167,7 @@ export default function EditorArea({
       ) : null}
       <div ref={viewportRef} className="editor-wrapper">
         <div className="editor-zoom" style={{ zoom: zoom / 100 }}>
-          {sourceMode && <SourceEditor text={sourceText} onChange={onSourceChange} documentRevision={sourceDocumentRevision} onCursor={onSourceCursor} />}
+          {sourceMode && <SourceEditor text={sourceText} onChange={onSourceChange} documentRevision={sourceDocumentRevision} onCursor={onSourceCursor} cursor={sourceCursor} scrollTop={sourceScrollTop} readOnly={sourceReadOnly} />}
           <div hidden={sourceMode}><EditorContent editor={editor} className="editor-content" /></div>
         </div>
       </div>

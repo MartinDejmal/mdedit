@@ -28,6 +28,7 @@ export function useBrowserFileOperations(context: FileActionContext, lock: Mutab
       const next = await bridge.relocateMarkdownDocument(path, folder, name);
       const wasCurrent = useDocumentStore.getState().currentFilePath === path;
       if (wasCurrent) useDocumentStore.getState().setFilePath(next);
+      context.onPathChanged?.(path, next);
       const wasRecent = loadAppState().recentFiles.includes(path);
       const state = removeRecentFile(path);
       context.onStateChanged(wasCurrent || wasRecent ? pushRecentFile(next) : state);
@@ -53,13 +54,12 @@ export function useBrowserFileOperations(context: FileActionContext, lock: Mutab
         return relocate(path, target);
       }),
       deleteFile: (path: string) => run(async () => {
-        const state = useDocumentStore.getState();
-        const html = context.getEditorHtml();
-        if (state.currentFilePath === path && html !== null) await context.reconcileCanonicalFromEditorHtml(html);
-        const dirty = useDocumentStore.getState().currentFilePath === path && useDocumentStore.getState().isDirty;
-        if (!await confirm({ title: "Delete file?", message: `Permanently delete “${basename(path)}”?${dirty ? " Unsaved changes in this document will also be lost." : ""}`, confirmLabel: "Delete", cancelLabel: "Cancel", variant: "danger" })) return;
+        const approved = context.beforeDeletePath ? await context.beforeDeletePath(path) : true;
+        if (!approved) return;
+        if (!await confirm({ title: "Delete file?", message: `Permanently delete “${basename(path)}”?`, confirmLabel: "Delete", cancelLabel: "Cancel", variant: "danger" })) return;
         await bridge.deleteMarkdownDocument(path);
-        if (useDocumentStore.getState().currentFilePath === path) context.setEditorHtml(createNewUntitledDocument().html);
+        context.onDeletedPath?.(path);
+        if (!context.onDeletedPath && useDocumentStore.getState().currentFilePath === path) context.setEditorHtml(createNewUntitledDocument().html);
         context.onStateChanged(removeRecentFile(path));
         return path;
       }),

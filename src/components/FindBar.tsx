@@ -5,7 +5,7 @@ import { searchDocument, searchText, searchKey, replacementText } from "../featu
 
 export function openFind(replace = false) { window.dispatchEvent(new CustomEvent("mdedit:find", { detail: replace })); }
 
-export default function FindBar({ editor, enabled, filePath, source }: { editor: Editor | null; enabled: boolean; filePath: string | null; source?: { text: string; onChange: (text: string) => void } }) {
+export default function FindBar({ editor, enabled, filePath, documentKey, source }: { editor: Editor | null; enabled: boolean; filePath: string | null; documentKey: string; source?: { text: string; onChange: (text: string) => void } }) {
   const [open, setOpen] = useState(false);
   const [replace, setReplace] = useState(false);
   const [query, setQuery] = useState("");
@@ -19,7 +19,7 @@ export default function FindBar({ editor, enabled, filePath, source }: { editor:
   const index = result.matches.length ? Math.min(active, result.matches.length - 1) : 0;
   const close = () => { setOpen(false); if (source) document.querySelector<HTMLTextAreaElement>(".source-editor")?.focus(); else editor?.commands.focus(); };
 
-  useEffect(() => { setOpen(false); }, [filePath, Boolean(source)]);
+  useEffect(() => { setOpen(false); }, [filePath, documentKey, Boolean(source)]);
   useEffect(() => {
     const show = (event: Event) => {
       if (!enabled || document.querySelector("dialog[open]")) return;

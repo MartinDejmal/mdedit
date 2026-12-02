@@ -89,15 +89,15 @@ test("New creates empty files in the selected folder from toolbar, shortcut and 
     await page.getByRole('button', { name: 'docs', exact: true }).click();
     await newButton.click();
     await waitPath('/docs/Untitled 3.md');
-    // Cancelling discard must not create anything on disk.
+    // New keeps the dirty document in its own tab and creates the next file.
     await page.locator('[contenteditable=true]').fill('Unsaved changes');
     await newButton.click();
-    await page.getByRole('button', { name: 'Keep Editing', exact: true }).click();
-    assert.equal(await page.evaluate(() => created.length), 4);
-    assert.equal(await page.locator('[contenteditable=true]').innerText(), 'Unsaved changes');
-    await newButton.click();
-    await page.getByRole('button', { name: 'Discard', exact: true }).click();
     await waitPath('/docs/Untitled 4.md');
+    assert.equal(await page.evaluate(() => created.length), 5);
+    assert.equal(await page.getByRole('tab').count(), 7);
+    await page.getByRole('tab', { name: 'Untitled 3.md' }).click();
+    assert.equal(await page.locator('[contenteditable=true]').innerText(), 'Unsaved changes');
+    await page.getByRole('tab', { name: 'Untitled 4.md' }).click();
     await page.evaluate(() => { failCreation = true; });
     await newButton.click();
     await page.getByText('Folder is read-only', { exact: true }).waitFor();

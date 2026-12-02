@@ -10,6 +10,7 @@ export interface AppearanceSettings extends EditorFontSettings {
 
 export interface AppSettings extends AppearanceSettings {
   reopenLastFileOnStartup: boolean;
+  openFilesInNewTabs: boolean;
 }
 
 export interface AppUiState {
@@ -35,6 +36,7 @@ const DEFAULT_STATE: PersistedAppState = {
     editorFontFamily: null,
     codeFontFamily: null,
     reopenLastFileOnStartup: true,
+    openFilesInNewTabs: true,
   },
   ui: {
     isOutlineVisible: true,
@@ -71,6 +73,8 @@ function normalizeState(candidate: unknown): PersistedAppState {
       reopenLastFileOnStartup:
         draft.settings?.reopenLastFileOnStartup ??
         DEFAULT_STATE.settings.reopenLastFileOnStartup,
+      openFilesInNewTabs: typeof draft.settings?.openFilesInNewTabs === "boolean"
+        ? draft.settings.openFilesInNewTabs : true,
     },
     ui: {
       isOutlineVisible:

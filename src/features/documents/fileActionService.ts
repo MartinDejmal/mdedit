@@ -38,6 +38,13 @@ export interface FileActionContext {
   confirmDiscardChanges: ConfirmDiscardChanges;
   notify: NotificationApi;
   onStateChanged: (state: PersistedAppState) => void;
+  onPathChanged?: (oldPath: string, newPath: string) => void;
+  beforeDeletePath?: (path: string) => Promise<boolean>;
+  onDeletedPath?: (path: string) => void;
+  isPathOpen?: (path: string) => boolean;
+  beginNewTab?: () => boolean | void;
+  finishNewTab?: () => void;
+  activateOpenPath?: (path: string) => boolean;
 }
 
 export function getInitialPersistedState(): PersistedAppState {
@@ -157,7 +164,7 @@ export async function runSaveAction(context: FileActionContext): Promise<void> {
 
   try {
     await context.reconcileCanonicalFromEditorHtml(editorHtml);
-    const result = await saveDocument();
+    const result = await saveDocument(context.isPathOpen);
 
     if (result.kind === "saved" && result.path) {
       const state = pushRecentFile(result.path);
@@ -180,7 +187,7 @@ export async function runSaveAsAction(
 
   try {
     await context.reconcileCanonicalFromEditorHtml(editorHtml);
-    const result = await saveDocumentAs();
+    const result = await saveDocumentAs(context.isPathOpen);
 
     if (result.kind === "saved" && result.path) {
       const state = pushRecentFile(result.path);
@@ -334,6 +341,9 @@ export async function runDropAction(
     return;
   }
 
+  if (context.activateOpenPath?.(filePath)) return;
+  if (context.beginNewTab?.() === false) return;
+
   try {
     const result = await openDocumentFromPath(filePath, {
       confirmDiscardChanges: context.confirmDiscardChanges,
@@ -359,6 +369,8 @@ export async function runDropAction(
       title: "Drop failed",
       message: error instanceof Error ? error.message : "Unknown error.",
     });
+  } finally {
+    context.finishNewTab?.();
   }
 }
 
@@ -366,7 +378,8 @@ export async function runDropAction(
 export async function runOpenBrowserAction(
   path: string,
   context: FileActionContext,
-  requestSaveChanges: () => Promise<SaveChangesChoice>
+  requestSaveChanges: () => Promise<SaveChangesChoice>,
+  openInNewTab = false
 ): Promise<void> {
   if (path === useDocumentStore.getState().currentFilePath) return;
   try {
@@ -374,13 +387,13 @@ export async function runOpenBrowserAction(
     if (html !== null && useDocumentStore.getState().hasActiveDocument) {
       await context.reconcileCanonicalFromEditorHtml(html);
     }
-    if (useDocumentStore.getState().isDirty) {
+    if (!openInNewTab && useDocumentStore.getState().hasActiveDocument && useDocumentStore.getState().isDirty) {
       const choice = await requestSaveChanges();
       if (choice === "cancel") return;
       if (choice === "save") {
         const latestHtml = context.getEditorHtml();
         if (latestHtml !== null) await context.reconcileCanonicalFromEditorHtml(latestHtml);
-        const saved = await saveDocument();
+        const saved = await saveDocument(context.isPathOpen);
         if (saved.kind !== "saved") return;
         if (saved.path) context.onStateChanged(pushRecentFile(saved.path));
       }

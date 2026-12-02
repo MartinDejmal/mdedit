@@ -18,8 +18,9 @@ The English user guide is bundled in the application alongside Czech help. Contr
 ## Současné funkce
 
 - Otevření `.md`, `.markdown`, `.txt`, drag-and-drop z OS, argument při spuštění a Recent Files s obnovou posledního dokumentu.
+- Více otevřených dokumentů v kartách s vlastním obsahem, polohou, režimem zdroje, Undo/Redo historií a stavem uložení. New, Open, Recent a drag-and-drop otevírají nové karty; soubor otevřený v jiné kartě na ni přepne.
 - New vytvoří při otevřeném filebrowseru prázdný `Untitled.md` ve vybrané složce; kolize řeší číslováním. Jinak vznikne nepojmenovaný dokument. Save a Save As jsou explicitní, nikoli průběžný autosave.
-- Filebrowser zobrazuje složky (včetně názvů `notes.md` a `.md`) a `.md` soubory; při otevření se nastaví podle aktuálního souboru. Umí posun kořene výše, novou složku, přejmenování klikem na vybraný řádek/F2, přesun tažením a trvalé smazání s potvrzením. Kontextové menu nabízí stejné souborové akce. Existující cíle se nepřepisují.
+- Filebrowser zobrazuje složky (včetně názvů `notes.md` a `.md`) a `.md` soubory; při otevření se nastaví podle aktivního souboru. Ve výchozím stavu klik otevírá novou kartu a Shift-klik nahrazuje aktivní kartu; volba je v Settings. Přejmenování přes F2, kontextové menu, přesun tažením a trvalé smazání s potvrzením zůstávají dostupné. Existující cíle se nepřepisují.
 - Přesun a přejmenování zachovávají neuložený text otevřeného souboru a aktualizují cestu pro Save. Operace s celými složkami nad rámec vytvoření/navigace nejsou implementované.
 - Samostatný Outline za filebrowserem s navigací podle nadpisů a zapamatovanou šířkou.
 - Settings sdružuje vzhled System/Light/Dark a fonty; volby se pamatují mezi spuštěními.
@@ -35,13 +36,14 @@ The English user guide is bundled in the application alongside Czech help. Contr
 - Ochrana neuložených změn, Saved/Modified podle normalizovaného obsahu, upozornění na externí změny, reload a funkční zavření okna s potvrzením.
 - Lišta přesouvá nevejdoucí se nástroje do `»`. Menu: File, Edit, View a Help. Jazyky lze přepínat v nápovědě a About; celé rozhraní zatím lokalizované není.
 
-Přepnutí ve filebrowseru otevře nový soubor od začátku a u neuložených změn nabízí Save / Discard / Cancel. Zrušení přepnutí zachová aktuální pozici v dokumentu. New, běžné Open, reload a zavření okna používají Discard / Keep Editing; chcete-li změny uchovat, nejprve uložte. Smazání souboru nepoužívá koš.
+Zavření karty s neuloženými změnami nabízí Save / Discard / Cancel. Při zavírání okna se zpracují všechny změněné karty; zrušené ukládání nebo Cancel ponechá okno otevřené. Přejmenování a přesun aktualizují všechny odpovídající karty. Smazání souboru nepoužívá koš.
 
 ## Klávesové zkratky
 
 | Akce | Zkratka |
 |---|---|
 | New / Open | Ctrl/Cmd+N / Ctrl/Cmd+O |
+| Přepnout kartu / zavřít aktivní kartu | Ctrl/Cmd+Tab / Ctrl/Cmd+W |
 | Save / Save As | Ctrl/Cmd+S / Ctrl/Cmd+Shift+S |
 | Reload | Ctrl/Cmd+Alt+R |
 | Undo / Redo | Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z |

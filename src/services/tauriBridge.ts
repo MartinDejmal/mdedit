@@ -35,6 +35,11 @@ export async function saveFileDialog(content: string): Promise<string | null> {
   return invoke<string | null>("save_file_dialog", { content });
 }
 
+/** Shows the Markdown save dialog without writing, so open-tab path collisions can be checked first. */
+export async function chooseSaveFilePath(): Promise<string | null> {
+  return invoke<string | null>("choose_save_file_path");
+}
+
 /** Shows HTML save dialog, writes `content`, and returns saved path. */
 export async function saveHtmlFileDialog(
   content: string,

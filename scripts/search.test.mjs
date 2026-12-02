@@ -14,6 +14,7 @@ test('find/replace supports literal and regex searches, decorations, replacement
     browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
     const page = await browser.newPage({ viewport: { width: 1800, height: 900 } });
     await page.addInitScript(() => {
+      localStorage.setItem('mdedit.appState.v1', JSON.stringify({ settings: { openFilesInNewTabs: false } }));
       let id = 0;
       window.files = {
         '/docs/unicode.md': '# Ahoj světe\n\nŽluťoučký kůň 😀\n',

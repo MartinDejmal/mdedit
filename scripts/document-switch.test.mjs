@@ -14,6 +14,7 @@ test("file browser prompts only for real edits and resets the viewport after swi
     browser = await chromium.launch({ executablePath, args: ["--no-sandbox"] });
     const page = await browser.newPage({ viewport: { width: 1800, height: 900 } });
     await page.addInitScript(() => {
+      localStorage.setItem('mdedit.appState.v1', JSON.stringify({ settings: { openFilesInNewTabs: false } }));
       const callbacks = new Map(); let id = 0;
       window.files = {
         "/docs/tasks.md": "# Tasks\n\n- [x] Done\n- [ ] Pending\n",
@@ -52,6 +53,7 @@ test("file browser prompts only for real edits and resets the viewport after swi
       }).observe(document.querySelector('.status-dirty'), { subtree: true, childList: true, characterData: true });
     });
     const open = async (name) => {
+      if (await page.locator('.status-path').innerText() === name) return;
       await page.getByRole('button', { name, exact: true }).click();
       await page.waitForFunction(name => document.querySelector('.status-path')?.textContent === name, name, { timeout: 3000 });
       assert.equal(await page.locator('.status-dirty').innerText(), 'Saved');

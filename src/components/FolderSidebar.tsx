@@ -13,7 +13,7 @@ interface FolderSidebarProps {
   onSelectFolder: (path: string) => void;
   folderRefresh: { path: string; version: number } | null;
   currentFilePath: string | null;
-  onOpenFile: (path: string) => Promise<string | null>;
+  onOpenFile: (path: string, shiftKey?: boolean) => Promise<string | null>;
 }
 
 interface FolderState {
@@ -64,6 +64,7 @@ export default function FolderSidebar({ visible, location, operations, selectedF
   };
 
   useEffect(() => { if (location) void navigate(location.path); }, [location]);
+  useEffect(() => { setSelectedRow(currentFilePath); }, [currentFilePath]);
 
   const reload = async () => {
     if (!root) return;
@@ -176,12 +177,12 @@ export default function FolderSidebar({ visible, location, operations, selectedF
     }
   };
 
-  const openFile = async (path: string) => {
-    if (busy.current || path === currentFilePath) return;
+  const openFile = async (path: string, shiftKey = false) => {
+    if (busy.current) return;
     busy.current = true;
     setSwitching(true);
     try {
-      const opened = await onOpenFile(path);
+      const opened = await onOpenFile(path, shiftKey);
       setSelectedRow(opened);
     } finally {
       busy.current = false;
@@ -237,13 +238,13 @@ export default function FolderSidebar({ visible, location, operations, selectedF
               aria-pressed={entry.isDirectory ? selectedFolder === entry.path : undefined}
               aria-current={!entry.isDirectory && entry.path === currentFilePath ? "page" : undefined}
               disabled={!entry.isDirectory && switching}
-              onClick={() => {
+              onClick={(event) => {
                 if (suppressClick.current || busy.current) return;
                 if (entry.isDirectory) toggleFolder(entry.path);
                 else {
                   onSelectFolder(path);
-                  if (selectedRow === entry.path) void rename(entry.path);
-                  else { setSelectedRow(entry.path); void openFile(entry.path); }
+                  if (selectedRow === entry.path && entry.path === currentFilePath && !event.shiftKey) void rename(entry.path);
+                  else { setSelectedRow(entry.path); void openFile(entry.path, event.shiftKey); }
                 }
               }}
             >

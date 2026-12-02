@@ -14,6 +14,7 @@ test("file browser navigates, renames, moves, creates folders and confirms delet
     browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
     const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
     await page.addInitScript(() => {
+      localStorage.setItem('mdedit.appState.v1', JSON.stringify({ settings: { openFilesInNewTabs: false } }));
       let nextId = 0;
       const callbacks = new Map();
       window.menus = new Map();
@@ -129,7 +130,8 @@ test("file browser navigates, renames, moves, creates folders and confirms delet
     assert(await page.evaluate(() => '/work/dest/renamed.md' in files));
     await page.locator('[contenteditable=true]').fill('Do not silently lose me');
     await row('/work/dest/renamed.md').press('Delete');
-    await dialog.getByText(/Unsaved changes/).waitFor();
+    await dialog.getByRole('button', { name: 'Discard', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Delete', exact: true }).waitFor();
     await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('.status-path')?.textContent === 'Untitled');
     assert.equal(await page.evaluate(() => '/work/dest/renamed.md' in files), false);

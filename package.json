@@ -25,7 +25,8 @@
     "test:zoom": "node --test scripts/zoom.test.mjs",
     "test:source": "node --test scripts/source.test.mjs",
     "test:search": "node --test scripts/search.test.mjs",
-    "test:statistics": "node --test scripts/statistics.test.mjs"
+    "test:statistics": "node --test scripts/statistics.test.mjs",
+    "test:tabs": "node --test scripts/tabs.test.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.0",

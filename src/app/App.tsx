@@ -1,4 +1,3 @@
-import { useState } from "react";
 import FindBar, { openFind } from "../components/FindBar";
 import { useAppTheme } from "../features/editor/useAppTheme";
 import { useEditorZoom } from "../features/editor/useEditorZoom";
@@ -11,17 +10,18 @@ import Layout from "../components/Layout";
 import Toolbar from "../components/Toolbar";
 import EditorArea from "../features/editor/Editor";
 import StatusBar from "../components/StatusBar";
+import DocumentTabs from "../components/DocumentTabs";
 
 import { useDocumentStore } from "../stores/documentStore";
 import { useEditorController } from "../features/editor/useEditorController";
 import { AppUxProvider } from "../features/ux/useAppUx";
 
 function AppContent() {
-  const [sourceCursor, setSourceCursor] = useState(0);
   const { zoom, selectZoom, viewportRef } = useEditorZoom();
   const { isDirty, currentFilePath, activeDocument, currentCanonicalMarkdown } = useDocumentStore();
   const {
-    sourceMode, sourceText, sourceDocumentRevision, changeSource, toggleSource, switchingMode,
+    sourceMode, sourceText, sourceDocumentRevision, sourceCursor, sourceScrollTop, reportSourceCursor, changeSource, toggleSource, switchingMode,
+    documentSwitching,
     sourceCanUndo, sourceCanRedo, undoSource, redoSource,
     activeDialog,
     showSettings,
@@ -58,6 +58,7 @@ function AppContent() {
     handleToggleOutline,
     outlineSidebarWidth,
     handleOutlineWidthChange,
+    tabs, activateTab, closeTab,
   } = useEditorController();
 
   const resolvedTheme = useAppTheme(appearanceSettings.theme);
@@ -95,7 +96,9 @@ function AppContent() {
         onToggleOutline={handleToggleOutline}
         onShowSettings={isTauri() ? undefined : showSettings}
       />
-      <FindBar source={sourceMode ? { text: sourceText, onChange: changeSource } : undefined} editor={editor} enabled={hasActiveDocument} filePath={currentFilePath} />
+      <FindBar source={sourceMode ? { text: sourceText, onChange: changeSource } : undefined} editor={editor} enabled={hasActiveDocument} filePath={currentFilePath} documentKey={tabs.find(tab => tab.active)?.id ?? "none"} />
+      <DocumentTabs tabs={tabs.map(tab => ({ ...tab, active: tab.id === tabs.find(item => item.active)?.id }))}
+        onActivate={activateTab} onClose={id => void closeTab(id)} />
       <div className="workspace-main" style={editorFontStyle(appearanceSettings)}>
         <FolderSidebar
           visible={isBrowserVisible}
@@ -109,7 +112,8 @@ function AppContent() {
         />
         <EditorArea
           sourceMode={sourceMode} sourceText={sourceText} sourceDocumentRevision={sourceDocumentRevision}
-          onSourceChange={changeSource} onSourceCursor={setSourceCursor}
+          onSourceChange={changeSource} onSourceCursor={reportSourceCursor} sourceCursor={sourceCursor} sourceScrollTop={sourceScrollTop}
+          sourceReadOnly={documentSwitching}
           editor={editor}
           zoom={zoom}
           viewportRef={viewportRef}
@@ -121,6 +125,7 @@ function AppContent() {
           isOutlineVisible={isOutlineVisible}
           outlineSidebarWidth={outlineSidebarWidth}
           onOutlineWidthChange={handleOutlineWidthChange}
+          documentKey={tabs.find(tab => tab.active)?.id ?? "none"}
         />
       </div>
       {activeDialog === "settings" && (
@@ -135,6 +140,7 @@ function AppContent() {
         filePath={currentFilePath}
         hasActiveDocument={hasActiveDocument}
         hasExternalChangeWarning={activeDocument.hasExternalChangeWarning}
+        documentKey={tabs.find(tab => tab.active)?.id ?? "none"}
       />
     </Layout>
   );

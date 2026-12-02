@@ -126,6 +126,16 @@ async fn save_file_dialog(content: String) -> Result<Option<String>, String> {
 }
 
 #[tauri::command]
+async fn choose_save_file_path() -> Option<String> {
+    AsyncFileDialog::new()
+        .add_filter("Markdown", &["md", "markdown"])
+        .set_title("Save Markdown File")
+        .save_file()
+        .await
+        .map(|file| file.path().to_string_lossy().to_string())
+}
+
+#[tauri::command]
 async fn save_html_file_dialog(
     content: String,
     suggested_file_name: String,
@@ -231,6 +241,7 @@ pub fn run() {
             read_text_file,
             save_text_file,
             save_file_dialog,
+            choose_save_file_path,
             save_html_file_dialog,
             save_pdf_file_dialog,
             get_file_metadata,

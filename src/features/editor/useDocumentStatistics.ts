@@ -48,7 +48,7 @@ function readCursor(blocks: TextBlock[], head: number) {
 
 const EMPTY_STATISTICS = { lines: 1, words: 0, characters: 0, line: 1, column: 1 };
 
-export function useDocumentStatistics(editor: Editor | null) {
+export function useDocumentStatistics(editor: Editor | null, documentKey = "") {
   const [statistics, setStatistics] = useState(EMPTY_STATISTICS);
   useEffect(() => {
     if (!editor) {
@@ -74,6 +74,6 @@ export function useDocumentStatistics(editor: Editor | null) {
     update();
     editor.on("transaction", update);
     return () => { editor.off("transaction", update); };
-  }, [editor]);
+  }, [editor, documentKey]);
   return statistics;
 }

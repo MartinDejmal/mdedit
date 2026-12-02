@@ -21,6 +21,13 @@ let documentGeneration = 0;
 let reconciliationVersion = 0;
 let editorProjection: { generation: number; html: string; markdown: string } | null = null;
 
+/** Invalidates asynchronous conversions still pending for the previously active tab. */
+export function beginDocumentSession() {
+  documentGeneration++;
+  reconciliationVersion++;
+  editorProjection = null;
+}
+
 /** Keep source formatting when the rendered projection has not been edited. */
 export function registerEditorProjection(html: string, markdown: string) {
   reconciliationVersion++;
@@ -124,42 +131,46 @@ export function createNewUntitledDocument(): { html: string } {
 }
 
 /** Save flow. If no file path exists, falls back to Save As. */
-export async function saveDocument(): Promise<SaveDocumentResult> {
+export async function saveDocument(isPathOpen: (path: string) => boolean = () => false): Promise<SaveDocumentResult> {
   const { currentFilePath, currentCanonicalMarkdown, markSaved } =
     useDocumentStore.getState();
 
   if (!currentFilePath) {
-    return saveDocumentAs();
+    return saveDocumentAs(isPathOpen);
   }
 
   await bridge.saveTextFile(currentFilePath, currentCanonicalMarkdown);
   const metadata = await bridge.getFileMetadata(currentFilePath);
 
-  markSaved({
-    canonicalMarkdown: currentCanonicalMarkdown,
-    path: currentFilePath,
-    fileMtime: metadata.modifiedMs,
-  });
+  if (useDocumentStore.getState().currentFilePath === currentFilePath) {
+    const latestMarkdown = useDocumentStore.getState().currentCanonicalMarkdown;
+    markSaved({ canonicalMarkdown: currentCanonicalMarkdown, path: currentFilePath, fileMtime: metadata.modifiedMs });
+    if (latestMarkdown !== currentCanonicalMarkdown) {
+      useDocumentStore.setState({ currentCanonicalMarkdown: latestMarkdown, isDirty: true });
+    }
+  }
 
   return { kind: "saved", path: currentFilePath };
 }
 
 /** Save As flow. Always opens native save dialog. */
-export async function saveDocumentAs(): Promise<SaveDocumentResult> {
+export async function saveDocumentAs(isPathOpen: (path: string) => boolean = () => false): Promise<SaveDocumentResult> {
   const { currentCanonicalMarkdown, markSaved } = useDocumentStore.getState();
 
-  const savedPath = await bridge.saveFileDialog(currentCanonicalMarkdown);
+  const savedPath = await bridge.chooseSaveFilePath();
   if (!savedPath) {
     return { kind: "cancelled" };
   }
+  if (isPathOpen(savedPath)) throw new Error("This file is already open in another tab.");
+  await bridge.saveTextFile(savedPath, currentCanonicalMarkdown);
 
   const metadata = await bridge.getFileMetadata(savedPath);
 
-  markSaved({
-    canonicalMarkdown: currentCanonicalMarkdown,
-    path: savedPath,
-    fileMtime: metadata.modifiedMs,
-  });
+  const latestMarkdown = useDocumentStore.getState().currentCanonicalMarkdown;
+  markSaved({ canonicalMarkdown: currentCanonicalMarkdown, path: savedPath, fileMtime: metadata.modifiedMs });
+  if (latestMarkdown !== currentCanonicalMarkdown) {
+    useDocumentStore.setState({ currentCanonicalMarkdown: latestMarkdown, isDirty: true });
+  }
   return { kind: "saved", path: savedPath };
 }
 

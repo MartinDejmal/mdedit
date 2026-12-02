@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { editorFontStyle } from "../lib/editorFontStyle";
-import type { AppearanceSettings } from "../services/appStateService";
+import type { AppSettings } from "../services/appStateService";
 import { listFontFamilies } from "../services/tauriBridge";
 
 interface FontAccessWindow extends Window {
@@ -9,8 +9,8 @@ interface FontAccessWindow extends Window {
 }
 
 interface Props {
-  settings: AppearanceSettings;
-  onApply: (settings: AppearanceSettings) => boolean;
+  settings: AppSettings;
+  onApply: (settings: AppSettings) => boolean;
   onClose: () => void;
 }
 
@@ -46,6 +46,8 @@ export default function SettingsDialog({ settings, onApply, onClose }: Props) {
       theme: draft.theme,
       editorFontFamily: findInstalledFamily(draft.editorFontFamily) ?? (draft.editorFontFamily?.trim() || null),
       codeFontFamily: findInstalledFamily(draft.codeFontFamily) ?? (draft.codeFontFamily?.trim() || null),
+      openFilesInNewTabs: draft.openFilesInNewTabs,
+      reopenLastFileOnStartup: draft.reopenLastFileOnStartup,
     });
     if (!saved) setSaveFailed(true);
   }
@@ -107,9 +109,12 @@ export default function SettingsDialog({ settings, onApply, onClose }: Props) {
     <div className="help-dialog-header"><h2 id="font-title">Settings</h2></div>
     <div className="settings-appearance">
       <label htmlFor="appearance-theme">Appearance</label>
-      <select id="appearance-theme" value={draft.theme} onChange={event => setDraft(previous => ({ ...previous, theme: event.target.value as AppearanceSettings["theme"] }))}>
+      <select id="appearance-theme" value={draft.theme} onChange={event => setDraft(previous => ({ ...previous, theme: event.target.value as AppSettings["theme"] }))}>
         <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
       </select>
+      <label className="settings-tab-preference"><input type="checkbox" checked={draft.openFilesInNewTabs}
+        onChange={event => setDraft(previous => ({ ...previous, openFilesInNewTabs: event.target.checked }))} />
+        Open files from the file browser in new tabs</label>
       <h3>Fonts</h3>
     </div>
     <div className="font-switch" role="group" aria-label="Font settings category">

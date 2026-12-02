@@ -968,6 +968,15 @@ body {
 :root[data-theme="dark"] .cm-variable { color: #dba6e8; }
 
 .find-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 12px; background: var(--color-toolbar-bg); border-bottom: 1px solid var(--color-border); font-size: 13px; }
+.document-tabs { display: flex; min-height: 36px; overflow-x: auto; overflow-y: hidden; background: var(--color-toolbar-bg); border-bottom: 1px solid var(--color-border); flex-shrink: 0; }
+.document-tab { display: flex; align-items: center; min-width: 90px; max-width: 240px; border-right: 1px solid var(--color-border); }
+.document-tab [role="tab"] { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; height: 35px; padding: 0 8px 0 12px; border: 0; background: transparent; color: var(--color-text-muted); text-align: left; cursor: pointer; }
+.document-tab.active [role="tab"] { background: var(--color-bg); color: var(--color-text); border-top: 2px solid var(--color-accent); }
+.document-tab-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.document-tab-dirty { color: var(--color-dirty); font-size: 10px; }
+.document-tab-close { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-right: 4px; border: 0; border-radius: 4px; background: transparent; color: var(--color-text-muted); cursor: pointer; }
+.document-tab-close:hover, .document-tab-close:focus-visible { background: var(--color-btn-hover); color: var(--color-text); }
+.settings-tab-preference { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .find-bar label { display: inline-flex; align-items: center; gap: 4px; }
 .find-bar input:not([type="checkbox"]) { width: 180px; padding: 4px; }
 .find-bar button { padding: 4px 6px; }

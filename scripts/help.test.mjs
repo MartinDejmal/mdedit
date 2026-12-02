@@ -201,9 +201,9 @@ test("Help and About are bundled, bilingual, accessible and preserve the active 
     await modal.waitFor();
     await page.evaluate(() => requestWindowClose());
     await modal.waitFor({ state: 'hidden' });
-    const confirm = page.getByRole('dialog', { name: 'Discard unsaved changes?' });
+    const confirm = page.getByRole('dialog', { name: 'Save changes before switching files?' });
     await confirm.waitFor();
-    await confirm.getByRole('button', { name: 'Keep Editing', exact: true }).click();
+    await confirm.getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.equal(await page.evaluate(() => destroyed), 0);
     assert.equal(await page.locator('.ProseMirror').innerHTML(), before);
     await page.waitForFunction(() => [...menus.values()].findLast(menu => menu.options?.text === 'File')?.options.enabled === true);
