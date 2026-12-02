@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>mdedit – Markdown editor</title>
-  <meta name="description" content="mdedit 1.3.0: odlehčený Markdown editor s náhledem Mermaid, prohlížečem složek a exportem do PDF. Ke stažení pro Windows, macOS a Linux.">
+  <meta name="description" content="mdedit 1.4.0: odlehčený Markdown editor s kartami dokumentů, náhledem Mermaid, prohlížečem složek a exportem do PDF. Ke stažení pro Windows, macOS a Linux.">
   <link rel="alternate" hreflang="cs" href="index.html">
   <link rel="alternate" hreflang="en" href="en.html">
   <link rel="icon" type="image/png" href="icon.png">
@@ -49,11 +49,11 @@
                       Zdrojový kód
                   </a>
               </div>
-              <p class="version-note" data-release-version="1.3.0">v1.3.0 · 23. listopadu 2026 · GNU GPL v3</p>
+              <p class="version-note" data-release-version="1.4.0">v1.4.0 · 2. prosince 2026 · GNU GPL v3</p>
               <div class="release-highlights">
-                  <h2>Nově ve verzi 1.3.0</h2>
-                  <p>Vyberte si vlastní písmo pro text a kód přes View → Font Settings…. Vyhledávání nainstalovaných fontů, živý náhled a nezávislé nastavení, které se zachová i po restartu. Soubory Markdown i exporty zůstávají stejné.</p>
-                  <a href="https://github.com/MartinDejmal/mdedit/releases/tag/1.3.0" target="_blank" rel="noopener">Přehled změn a všechny balíčky</a>
+                  <h2>Nově ve verzi 1.4.0</h2>
+                  <p>Otevírejte více dokumentů v kartách, každou s vlastní historií úprav a ochranou neuložených změn. Verze 1.4.0 také přidává editaci Markdown zdroje, hledání s regulárními výrazy a společné nastavení vzhledu a písem.</p>
+                  <a href="https://github.com/MartinDejmal/mdedit/releases/tag/1.4.0" target="_blank" rel="noopener">Přehled změn a všechny balíčky</a>
               </div>
           </div>
       </section>
@@ -74,6 +74,12 @@
                       <div class="feature-icon">📁</div>
                       <h3>Soubory i složky</h3>
                       <p>Otevírejte <code>.md</code>, <code>.markdown</code> a <code>.txt</code> soubory. Markdown soubory ve složce najdete v postranním stromu; nechybí drag &amp; drop ani „Otevřít v“.</p>
+                  </div>
+
+                  <div class="feature-card">
+                      <div class="feature-icon">🗂️</div>
+                      <h3>Více dokumentů</h3>
+                      <p>Otevřete více souborů v kartách. Každý si drží vlastní změny a historii; při zavření můžete změny uložit, zahodit nebo akci zrušit.</p>
                   </div>
 
                   <div class="feature-card">
@@ -134,6 +140,8 @@
                       <tbody>
                           <tr><td>Nový dokument</td><td><kbd>Ctrl</kbd> + <kbd>N</kbd></td></tr>
                           <tr><td>Otevřít soubor</td><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td></tr>
+                          <tr><td>Další karta</td><td><kbd>Ctrl</kbd> + <kbd>Tab</kbd></td></tr>
+                          <tr><td>Zavřít kartu</td><td><kbd>Ctrl</kbd> + <kbd>W</kbd></td></tr>
                           <tr><td>Uložit</td><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td></tr>
                           <tr><td>Uložit jako</td><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></td></tr>
                           <tr><td>Znovu načíst z disku</td><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>R</kbd></td></tr>
@@ -163,16 +171,12 @@
       <section class="features" aria-labelledby="font-settings-title"><div class="container"><h2 id="font-settings-title">Písma textu a kódu</h2><p>Verze 1.3.0 přidává View → Font Settings…: vyhledávání nainstalovaných písem, samostatné volby Text a Code s náhledem a nastavení uložené i po restartu. Volby mění jen editor, soubory Markdown a exporty zůstávají stejné.</p></div></section>
       <section class="features" aria-labelledby="development-title"><div class="container"><h2 id="development-title">Další funkce editoru</h2><p>Editor nabízí správu souborů, Undo/Redo, vylepšené seznamy a tabulky, zoom editoru, statistiky dokumentu ve statusbaru a offline nápovědu v češtině i angličtině přes Help → Help / About. Podrobnosti najdete v dokumentaci repozitáře.</p></div></section>
 
-      <p class="container">Vývoj po 1.3.0: společný dialog Settings sdružuje fonty a vzhled System/Light/Dark, uložený mezi spuštěními.</p>
-      <p class="container">Vývoj po 1.3.0: hledání a nahrazování podporuje regulární výrazy a Undo.</p>
-      <p class="container">Vývoj po 1.3.0: přepínání mezi WYSIWYG a editovatelným Markdown zdrojem, včetně ukládání a hledání ve zdroji.</p>
-      <p class="container">Vývoj po 1.3.0: více souborů otevřených současně v kartách s nezávislou historií a ochranou neuložených změn.</p>
       <!-- Download -->
       <section class="download" id="download">
           <div class="container">
               <div class="section-kicker">Stažení</div>
               <h2>Vyberte instalátor pro svůj systém</h2>
-              <p class="download-lead">Verze 1.3.0 pro Windows, macOS a Linux. Vyberte svůj systém a architekturu procesoru. Bez účtu, dokumenty zůstávají u vás.</p>
+              <p class="download-lead">Verze 1.4.0 pro Windows, macOS a Linux. Vyberte svůj systém a architekturu procesoru. Bez účtu, dokumenty zůstávají u vás.</p>
 
               <div class="download-stats">
                 <div class="download-stat-badge">
@@ -241,7 +245,7 @@
               </div>
 
               <p class="download-note">Windows instalátory nemají podpis vydavatele. macOS balíčky používají ad-hoc podpis bez notarizace Apple.</p>
-              <p class="download-note"><a href="/download/">Všechny soubory a kontrolní součty SHA-256</a> · <a href="https://github.com/MartinDejmal/mdedit/releases/tag/1.3.0" target="_blank" rel="noopener">Release na GitHubu</a></p>
+              <p class="download-note"><a href="/download/">Všechny soubory a kontrolní součty SHA-256</a> · <a href="https://github.com/MartinDejmal/mdedit/releases/tag/1.4.0" target="_blank" rel="noopener">Release na GitHubu</a></p>
 
               <div class="build-panel">
                   <div class="build-copy">

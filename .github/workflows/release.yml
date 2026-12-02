@@ -61,6 +61,7 @@ jobs:
           npm run test:new-document
           npm run test:toolbar
           npm run test:editor
+          npm run test:tabs
       - run: npm run test:mermaid
       - run: npm run test:pdf
       - name: Prepare draft release

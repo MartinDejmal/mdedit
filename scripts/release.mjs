@@ -47,7 +47,7 @@ function bumpVersion(current, mode) {
 }
 
 function runSyncVersion() {
-  const result = spawnSync("npm", ["run", "sync:version"], {
+  const result = spawnSync(process.execPath, [path.join(__dirname, "sync-version.mjs")], {
     cwd: repoRoot,
     stdio: "inherit",
   });
