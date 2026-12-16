@@ -51,6 +51,11 @@ function isStringArray(value: unknown): value is string[] {
 }
 
 /** Keep absolute picker paths in insertion order, with Windows path equivalence. */
+export function pinnedFolderKey(path: string): string {
+  const windows = /^[a-z]:[\\/]/i.test(path) || /^\\\\[^\\]+\\[^\\]+/.test(path) || /^\/\/[^/]+\/[^/]+/.test(path);
+  return (windows ? path.replace(/\\/g, "/").toLowerCase() : path).replace(/\/+$/, "") || "/";
+}
+
 export function normalizePinnedFolders(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const seen = new Set<string>();
@@ -58,8 +63,7 @@ export function normalizePinnedFolders(value: unknown): string[] {
     if (typeof path !== "string" || /[\x00-\x1f]/.test(path)) return false;
     const windows = /^[a-z]:[\\/]/i.test(path) || /^\\\\[^\\]+\\[^\\]+/.test(path) || /^\/\/[^/]+\/[^/]+/.test(path);
     if (!windows && !path.startsWith("/")) return false;
-    let key = windows ? path.replace(/\\/g, "/").toLowerCase() : path;
-    key = key.replace(/\/+$/, "") || "/";
+    const key = pinnedFolderKey(path);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

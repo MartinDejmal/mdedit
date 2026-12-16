@@ -235,6 +235,23 @@ test("pinned folders persist, support keyboard editing and preserve the tree on 
     await page.waitForFunction(() => document.querySelector('.folder-root')?.title === '/one/notes');
     await page.locator('.folder-tree-item[title="/one/notes/child"]').click();
     await page.locator('.folder-tree-item[title="/one/notes/child/file.md"]').waitFor();
+    const togglePin = async (target, action) => {
+      await target.click({ button: 'right' });
+      await page.getByRole('menuitem', { name: action, exact: true }).click();
+    };
+    const savedPins = () => page.evaluate(() => JSON.parse(localStorage.getItem('mdedit.appState.v1')).settings.pinnedFolders);
+    const child = page.locator('.folder-tree-item[title="/one/notes/child"]');
+    await togglePin(child, 'Pin folder');
+    await pin('/one/notes/child').waitFor();
+    assert.equal((await savedPins()).at(-1), '/one/notes/child');
+    await togglePin(child, 'Unpin folder');
+    assert.equal(await pin('/one/notes/child').count(), 0);
+    const root = page.locator('.folder-root');
+    await togglePin(root, 'Unpin folder');
+    assert.equal(await pin('/one/notes').count(), 0);
+    await togglePin(root, 'Pin folder');
+    assert.equal(await pin('/one/notes').count(), 1);
+    assert.equal(await child.getAttribute('aria-expanded'), 'true');
     const treeBefore = await page.getByRole('navigation', { name: 'Markdown files' }).innerHTML();
     await pin('/missing').press('Space');
     await page.getByRole('alert').filter({ hasText: 'Drive disconnected' }).waitFor();
@@ -296,7 +313,7 @@ test("pinned folders persist, support keyboard editing and preserve the tree on 
     await settings.getByRole('button', { name: 'OK', exact: true }).press('Enter');
     await pin('/added/notes').waitFor();
     assert.equal(await pin('/two/notes').count(), 0);
-    const expected = ['/one/notes', '/missing', '/slow', '/slow-error', '/added/notes'];
+    const expected = ['/missing', '/slow', '/slow-error', '/one/notes', '/added/notes'];
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('mdedit.appState.v1')).settings.pinnedFolders), expected);
     assert.deepEqual(await pins.locator('button').evaluateAll(nodes => nodes.map(node => node.title)), expected);
     assert.equal(await page.locator('.ProseMirror').innerHTML(), documentBefore);
@@ -304,5 +321,9 @@ test("pinned folders persist, support keyboard editing and preserve the tree on 
     await page.getByRole('button', { name: 'Toggle file browser', exact: true }).click();
     await pin('/added/notes').waitFor();
     assert.deepEqual(await pins.locator('button').evaluateAll(nodes => nodes.map(node => node.title)), expected);
+    await togglePin(pin('/missing'), 'Unpin folder');
+    assert.equal(await pin('/missing').count(), 0);
+    assert.deepEqual(await savedPins(), expected.slice(1));
+    assert.deepEqual(await page.evaluate(() => directoryCalls), [], 'unpin works without loading an unavailable folder');
   } finally { await browser?.close(); await server.close(); }
 });

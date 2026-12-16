@@ -2,6 +2,7 @@ import type { BrowserFileOperations } from "../features/documents/useBrowserFile
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, FileText, Folder, FolderOpen, RefreshCw, ArrowUp, FolderPlus } from "lucide-react";
 import * as bridge from "../services/tauriBridge";
+import { pinnedFolderKey } from "../services/appStateService";
 import { basename, parentDirectory } from "../lib/utils";
 import type { DirectoryEntry } from "../types";
 import "./pinnedFolders.css";
@@ -9,6 +10,7 @@ import "./pinnedFolders.css";
 interface FolderSidebarProps {
   visible: boolean;
   pinnedFolders: string[];
+  onTogglePinnedFolder: (path: string) => boolean;
   location: { path: string; version: number } | null;
   operations: BrowserFileOperations;
   selectedFolder: string | null;
@@ -24,7 +26,7 @@ interface FolderState {
   error?: string;
 }
 
-export default function FolderSidebar({ visible, pinnedFolders, location, operations, selectedFolder, onSelectFolder, folderRefresh, currentFilePath, onOpenFile }: FolderSidebarProps) {
+export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFolder, location, operations, selectedFolder, onSelectFolder, folderRefresh, currentFilePath, onOpenFile }: FolderSidebarProps) {
   const [root, setRoot] = useState<string | null>(null);
   const [folders, setFolders] = useState<Record<string, FolderState>>({});
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -121,7 +123,7 @@ export default function FolderSidebar({ visible, pinnedFolders, location, operat
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault(); setMenu(null);
-        Array.from(document.querySelectorAll<HTMLButtonElement>(".folder-tree-item, .folder-root")).find(node => node.title === menu.path)?.focus();
+        Array.from(document.querySelectorAll<HTMLButtonElement>(".folder-tree-item, .folder-root, .browser-pinned-folders button")).find(node => node.title === menu.path)?.focus();
       }
       if (event.key === "Tab") setMenu(null);
       if (["ArrowDown", "ArrowUp"].includes(event.key)) {
@@ -295,7 +297,11 @@ export default function FolderSidebar({ visible, pinnedFolders, location, operat
       {pinnedFolders.length > 0 && <section className="browser-pinned-folders" aria-labelledby="browser-pinned-title">
         <h3 id="browser-pinned-title">Pinned folders</h3>
         <ul>{pinnedFolders.map(path => <li key={path}>
-          <button type="button" title={path} disabled={choosing || switching} aria-label={`Open pinned folder ${path}`} onClick={() => void navigate(path)}>
+          <button type="button" title={path} disabled={choosing || switching} aria-label={`Open pinned folder ${path}`} onClick={() => void navigate(path)}
+            onContextMenu={event => {
+              event.preventDefault(); event.stopPropagation();
+              setMenu({ path, directory: true, x: Math.min(event.clientX, innerWidth - 210), y: Math.min(event.clientY, innerHeight - 210) });
+            }}>
             <Folder size={16} aria-hidden="true" /><span><strong>{basename(path.replace(/[\\/]+$/, "")) || path}</strong><small>{path}</small></span>
           </button>
         </li>)}</ul>
@@ -311,6 +317,11 @@ export default function FolderSidebar({ visible, pinnedFolders, location, operat
       </div>}
       {menu ? <div ref={menuRef} className="browser-context-menu" role="menu" aria-label="File actions" style={{ left: Math.max(0, menu.x), top: Math.max(0, menu.y) }}>
         {menu.directory ? <>
+          <button role="menuitem" onClick={() => {
+            const path = menu.path;
+            setMenu(null);
+            if (!onTogglePinnedFolder(path)) setError("Could not save pinned folders. Please try again.");
+          }}>{pinnedFolders.some(path => pinnedFolderKey(path) === pinnedFolderKey(menu.path)) ? "Unpin folder" : "Pin folder"}</button>
           <button role="menuitem" onClick={() => { const path = menu.path; setMenu(null); void navigate(path); }}>Open folder</button>
           <button role="menuitem" onClick={() => void newFolder(menu.path)}>New folder…</button>
         </> : <>

@@ -11,7 +11,7 @@ import { CheckMenuItem, Menu, PredefinedMenuItem, Submenu } from "@tauri-apps/ap
 import { createEditorExtensions } from "./editorSchema";
 
 import { parentDirectory, basename } from "../../lib/utils";
-import { saveAppState, type AppSettings } from "../../services/appStateService";
+import { saveAppState, normalizePinnedFolders, pinnedFolderKey, type AppSettings } from "../../services/appStateService";
 import * as bridge from "../../services/tauriBridge";
 import { useAppUx } from "../ux/useAppUx";
 import { useDocumentStore } from "../../stores/documentStore";
@@ -93,6 +93,7 @@ export interface EditorController {
   showSettings: () => void;
   appearanceSettings: AppSettings;
   applySettings: (fonts: AppSettings) => boolean;
+  togglePinnedFolder: (path: string) => boolean;
   closeDialog: () => void;
   browserLocation: { path: string; version: number } | null;
   browserOperations: BrowserFileOperations;
@@ -172,6 +173,18 @@ export function useEditorController(): EditorController {
     closeDialog();
     return true;
   }, [closeDialog]);
+  const togglePinnedFolder = useCallback((path: string) => {
+    const current = getInitialPersistedState();
+    const key = pinnedFolderKey(path);
+    const pinned = current.settings.pinnedFolders.some(item => pinnedFolderKey(item) === key);
+    const pinnedFolders = pinned
+      ? current.settings.pinnedFolders.filter(item => pinnedFolderKey(item) !== key)
+      : normalizePinnedFolders([...current.settings.pinnedFolders, path]);
+    const next = { ...current, settings: { ...current.settings, pinnedFolders } };
+    try { saveAppState(next); } catch { return false; }
+    setPersistedState(next);
+    return true;
+  }, []);
   const [activeCodeBlockLanguage, setActiveCodeBlockLanguage] = useState<string | null>(null);
   const [tabs, setTabs] = useState<DocumentTabItem[]>([]);
   const tabsRef = useRef<DocumentTabItem[]>([]);
@@ -1047,6 +1060,7 @@ export function useEditorController(): EditorController {
       changeSource: source.change, undoSource: source.undo, redoSource: source.redo, toggleSource, switchingMode,
       appearanceSettings: persistedState.settings,
       applySettings,
+      togglePinnedFolder,
       activeDialog,
       showSettings,
       closeDialog,
@@ -1090,6 +1104,7 @@ export function useEditorController(): EditorController {
       documentSwitching,
       persistedState.settings,
       applySettings,
+      togglePinnedFolder,
       activeDialog,
       showSettings,
       closeDialog,

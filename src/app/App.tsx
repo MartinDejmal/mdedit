@@ -28,6 +28,7 @@ function AppContent() {
     closeDialog,
     appearanceSettings,
     applySettings,
+    togglePinnedFolder,
     editor,
     recentFiles,
     hasActiveDocument,
@@ -101,6 +102,7 @@ function AppContent() {
         <FolderSidebar
           visible={isBrowserVisible}
           pinnedFolders={appearanceSettings.pinnedFolders}
+          onTogglePinnedFolder={togglePinnedFolder}
           location={browserLocation}
           operations={browserOperations}
           selectedFolder={selectedBrowserFolder}
