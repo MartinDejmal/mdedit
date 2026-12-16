@@ -66,7 +66,7 @@ test('#44 Undo and Redo buttons track history and work through overflow', async 
     assert.equal(await redo.isDisabled(), false);
     await redo.click();
     assert.equal(await page.locator('.ProseMirror').innerText(), 'Hello history');
-    await page.setViewportSize({ width: 420, height: 900 });
+    await page.setViewportSize({ width: 320, height: 900 });
     await page.getByRole('button', { name: 'More editor tools', exact: true }).click();
     await page.getByRole('dialog', { name: 'More editor tools' }).getByRole('button', { name: 'Undo (Ctrl/Cmd+Z)', exact: true }).click();
     assert.equal((await page.locator('.ProseMirror').innerText()).trim(), '');
