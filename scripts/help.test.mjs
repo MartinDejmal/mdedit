@@ -109,7 +109,7 @@ test("Help and About are bundled, bilingual, accessible and preserve the active 
     assert.equal(await fontOf('.ProseMirror p code'), originalCodeFont);
     await page.setViewportSize({ width: 640, height: 360 });
     assert(await fonts.evaluate(dialog => {
-      const body = dialog.querySelector('.font-dialog-body');
+      const body = dialog.querySelector('.settings-scroll');
       const ok = dialog.querySelector('.font-actions button:last-child').getBoundingClientRect();
       return body.scrollHeight > body.clientHeight && ok.top >= 0 && ok.bottom <= innerHeight;
     }), 'short windows scroll the content and keep the buttons in view');

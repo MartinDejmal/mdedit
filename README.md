@@ -22,6 +22,7 @@ The English user guide is bundled in the application alongside Czech help. Contr
 - New vytvoří při otevřeném filebrowseru prázdný `Untitled.md` ve vybrané složce; kolize řeší číslováním. Jinak vznikne nepojmenovaný dokument. Save a Save As jsou explicitní, nikoli průběžný autosave.
 - Filebrowser zobrazuje složky (včetně názvů `notes.md` a `.md`) a `.md` soubory; při otevření se nastaví podle aktivního souboru. Ve výchozím stavu klik otevírá novou kartu a Shift-klik nahrazuje aktivní kartu; volba je v Settings. Přejmenování přes F2, kontextové menu, přesun tažením a trvalé smazání s potvrzením zůstávají dostupné. Existující cíle se nepřepisují.
 - Přesun a přejmenování zachovávají neuložený text otevřeného souboru a aktualizují cestu pro Save. Operace s celými složkami nad rámec vytvoření/navigace nejsou implementované.
+- Přes View → Settings… → Pinned folders lze přidat zástupce složek nad strom v panelu Files. Po restartu zůstávají připnuté.
 - Samostatný Outline za filebrowserem s navigací podle nadpisů a zapamatovanou šířkou.
 - Settings sdružuje vzhled System/Light/Dark a fonty; volby se pamatují mezi spuštěními.
 - Zoom editoru 50–200 % z lišty nebo Ctrl + kolečkem nad editorem. Je pouze zobrazovací, nemění dokument ani exporty; mezi soubory se zachová a po novém spuštění začne na 100 %.

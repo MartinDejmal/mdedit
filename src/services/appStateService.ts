@@ -11,6 +11,7 @@ export interface AppearanceSettings extends EditorFontSettings {
 export interface AppSettings extends AppearanceSettings {
   reopenLastFileOnStartup: boolean;
   openFilesInNewTabs: boolean;
+  pinnedFolders: string[];
 }
 
 export interface AppUiState {
@@ -37,6 +38,7 @@ const DEFAULT_STATE: PersistedAppState = {
     codeFontFamily: null,
     reopenLastFileOnStartup: true,
     openFilesInNewTabs: true,
+    pinnedFolders: [],
   },
   ui: {
     isOutlineVisible: true,
@@ -46,6 +48,22 @@ const DEFAULT_STATE: PersistedAppState = {
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((entry) => typeof entry === "string");
+}
+
+/** Keep absolute picker paths in insertion order, with Windows path equivalence. */
+export function normalizePinnedFolders(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  return value.filter((path): path is string => {
+    if (typeof path !== "string" || /[\x00-\x1f]/.test(path)) return false;
+    const windows = /^[a-z]:[\\/]/i.test(path) || /^\\\\[^\\]+\\[^\\]+/.test(path) || /^\/\/[^/]+\/[^/]+/.test(path);
+    if (!windows && !path.startsWith("/")) return false;
+    let key = windows ? path.replace(/\\/g, "/").toLowerCase() : path;
+    key = key.replace(/\/+$/, "") || "/";
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function normalizeState(candidate: unknown): PersistedAppState {
@@ -73,6 +91,7 @@ function normalizeState(candidate: unknown): PersistedAppState {
       reopenLastFileOnStartup:
         draft.settings?.reopenLastFileOnStartup ??
         DEFAULT_STATE.settings.reopenLastFileOnStartup,
+      pinnedFolders: normalizePinnedFolders(draft.settings?.pinnedFolders),
       openFilesInNewTabs: typeof draft.settings?.openFilesInNewTabs === "boolean"
         ? draft.settings.openFilesInNewTabs : true,
     },

@@ -147,3 +147,162 @@ test("file browser navigates, renames, moves, creates folders and confirms delet
     assert(await page.getByRole('button', { name: 'Parent folder', exact: true }).isDisabled());
   } finally { await browser?.close(); await server.close(); }
 });
+
+test("pinned folders persist, support keyboard editing and preserve the tree on failed or stale navigation", async () => {
+  const server = await createServer({ server: { host: "127.0.0.1", port: 0, strictPort: false }, logLevel: "error" });
+  let browser;
+  try {
+    await server.listen();
+    const executablePath = process.env.CHROMIUM_PATH ?? ["/usr/bin/chromium", "/usr/bin/chromium-browser"].find(existsSync);
+    assert(executablePath, 'Install Chromium or set CHROMIUM_PATH');
+    browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
+    const page = await browser.newPage({ viewport: { width: 1200, height: 700 } });
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('mdedit.appState.v1')) localStorage.setItem('mdedit.appState.v1', JSON.stringify({
+        settings: { pinnedFolders: ['/one/notes', '/two/notes', '/missing', '/slow', '/slow-error'] },
+      }));
+      let nextId = 0;
+      const callbacks = new Map();
+      window.menus = new Map();
+      window.isTauri = true;
+      window.folderChoices = [];
+      window.directoryCalls = [];
+      window.pendingDirectories = {};
+      window.availableMissing = false;
+      window.activateSettings = () => {
+        const view = [...menus.values()].findLast(menu => menu.options?.text === 'View');
+        const item = view.options.items.find(item => item.id === 'view-settings');
+        callbacks.get(item.handler.id)({ index: 0, message: item.id });
+      };
+      window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
+      window.__TAURI_INTERNALS__ = {
+        metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main' } },
+        transformCallback(fn) { const id = ++nextId; callbacks.set(id, fn); return id; },
+        unregisterCallback(id) { callbacks.delete(id); },
+        async invoke(command, args) {
+          if (command === 'plugin:menu|new') {
+            const id = args.options?.id ?? String(++nextId); menus.set(id, args); return [++nextId, id];
+          }
+          if (command === 'plugin:menu|set_as_app_menu') return null;
+          if (command === 'plugin:event|listen') return ++nextId;
+          if (['plugin:event|unlisten', 'plugin:window|set_title'].includes(command)) return;
+          if (command === 'get_launch_args') return [];
+          if (command === 'list_font_families') return ['Arial'];
+          if (command === 'open_folder_dialog') return folderChoices.shift() ?? null;
+          if (command === 'list_markdown_directory') {
+            directoryCalls.push(args.path);
+            if (args.path === '/missing' && !availableMissing) throw 'Drive disconnected';
+            if (args.path === '/slow' || args.path === '/slow-error') return new Promise((resolve, reject) => {
+              pendingDirectories[args.path] = { resolve, reject };
+            });
+            if (args.path === '/one/notes') return [{ path: '/one/notes/child', name: 'child', isDirectory: true }];
+            return [{ path: args.path + '/file.md', name: 'file.md', isDirectory: false }];
+          }
+          throw new Error('Unsupported mock: ' + command);
+        },
+      };
+    });
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`);
+    // Legacy preferences and malformed storage need no user migration. Windows paths
+    // compare case-insensitively; POSIX paths retain their case and insertion order.
+    const normalized = await page.evaluate(async () => {
+      const { loadAppState, normalizePinnedFolders } = await import('/src/services/appStateService.ts');
+      const original = localStorage.getItem('mdedit.appState.v1');
+      localStorage.setItem('mdedit.appState.v1', JSON.stringify({ settings: {} }));
+      const legacy = loadAppState().settings.pinnedFolders;
+      localStorage.setItem('mdedit.appState.v1', original);
+      return { legacy, bad: normalizePinnedFolders('invalid'), paths: normalizePinnedFolders([
+        null, 7, '', 'relative', 'C:relative', 'C:\\Notes', 'c:/notes/',
+        '\\\\Server\\Share\\Notes', '//server/share/notes/', '/Notes', '/notes', '/notes/',
+      ]) };
+    });
+    assert.deepEqual(normalized, { legacy: [], bad: [], paths: ['C:\\Notes', '\\\\Server\\Share\\Notes', '/Notes', '/notes'] });
+    await page.getByRole('button', { name: 'Toggle file browser', exact: true }).click();
+    const pins = page.getByRole('region', { name: 'Pinned folders', exact: true });
+    const pin = path => pins.getByRole('button', { name: `Open pinned folder ${path}`, exact: true });
+    await pin('/one/notes').waitFor();
+    assert.equal(await page.locator('.folder-root').count(), 0, 'pins work before selecting a root');
+    assert.deepEqual(await page.evaluate(() => directoryCalls), [], 'pin availability is checked only on activation');
+    assert.equal(await pins.getByText('notes', { exact: true }).count(), 2);
+    assert.equal(await pin('/one/notes').getAttribute('title'), '/one/notes');
+    assert.equal(await pin('/two/notes').getAttribute('title'), '/two/notes');
+    await page.getByRole('button', { name: 'New document (Ctrl/Cmd+N)', exact: true }).click();
+    await page.locator('.ProseMirror').fill('Unsaved pinned folder test');
+    await page.waitForFunction(() => document.querySelector('.status-dirty')?.textContent === 'Modified');
+    const documentBefore = await page.locator('.ProseMirror').innerHTML();
+    const tabsBefore = await page.getByRole('tab').allTextContents();
+    await pin('/one/notes').press('Enter');
+    await page.waitForFunction(() => document.querySelector('.folder-root')?.title === '/one/notes');
+    await page.locator('.folder-tree-item[title="/one/notes/child"]').click();
+    await page.locator('.folder-tree-item[title="/one/notes/child/file.md"]').waitFor();
+    const treeBefore = await page.getByRole('navigation', { name: 'Markdown files' }).innerHTML();
+    await pin('/missing').press('Space');
+    await page.getByRole('alert').filter({ hasText: 'Drive disconnected' }).waitFor();
+    assert.equal(await page.locator('.folder-root').getAttribute('title'), '/one/notes');
+    assert.equal(await page.getByRole('navigation', { name: 'Markdown files' }).innerHTML(), treeBefore);
+    assert.equal(await pin('/missing').count(), 1);
+    await pin('/slow').click();
+    await page.waitForFunction(() => !!pendingDirectories['/slow']);
+    await pin('/two/notes').click();
+    await page.waitForFunction(() => document.querySelector('.folder-root')?.title === '/two/notes');
+    await page.evaluate(() => pendingDirectories['/slow'].resolve([]));
+    await page.waitForFunction(() => !document.querySelector('.folder-message[role="status"]'));
+    assert.equal(await page.locator('.folder-root').getAttribute('title'), '/two/notes');
+    await pin('/slow-error').click();
+    await page.waitForFunction(() => !!pendingDirectories['/slow-error']);
+    await pin('/one/notes').click();
+    await page.waitForFunction(() => document.querySelector('.folder-root')?.title === '/one/notes');
+    await page.evaluate(() => pendingDirectories['/slow-error'].reject('Late failure'));
+    await page.waitForFunction(() => !document.querySelector('.folder-message[role="status"]'));
+    assert.equal(await page.getByRole('alert').count(), 0, 'stale errors cannot replace the current result');
+    await page.evaluate(() => { availableMissing = true; });
+    await pin('/missing').press('Enter');
+    await page.waitForFunction(() => document.querySelector('.folder-root')?.title === '/missing');
+    assert.equal(await page.locator('.ProseMirror').innerHTML(), documentBefore);
+    assert.deepEqual(await page.getByRole('tab').allTextContents(), tabsBefore);
+    assert.equal(await page.locator('.status-dirty').innerText(), 'Modified');
+
+    const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
+    const openSettings = async () => {
+      await page.waitForFunction(() => [...menus.values()].some(menu => menu.options?.text === 'View'));
+      await page.evaluate(() => activateSettings());
+      await settings.waitFor();
+    };
+    const addFolder = async path => {
+      await page.evaluate(path => folderChoices.push(path), path);
+      await settings.getByRole('button', { name: 'Add folder…', exact: true }).press('Enter');
+      await page.waitForFunction(() => ![...document.querySelectorAll('dialog button')].find(button => button.textContent === 'Add folder…')?.disabled);
+    };
+    await openSettings();
+    await addFolder(null);
+    assert.equal(await settings.locator('.settings-pinned-folders li').count(), 5);
+    await addFolder('/one/notes/');
+    assert.equal(await settings.locator('.settings-pinned-folders li').count(), 5, 'duplicate picker paths are ignored');
+    await addFolder('/added/notes');
+    await settings.getByRole('button', { name: 'Remove pinned folder /two/notes', exact: true }).press('Enter');
+    await settings.press('Escape');
+    assert.equal(await pin('/two/notes').count(), 1);
+    assert.equal(await pin('/added/notes').count(), 0, 'Escape discards draft additions and removals');
+    await page.setViewportSize({ width: 640, height: 480 });
+    await openSettings();
+    const fontControl = settings.getByLabel('Editor font', { exact: true });
+    await fontControl.scrollIntoViewIfNeeded();
+    const fontBounds = await fontControl.boundingBox();
+    const okBounds = await settings.getByRole('button', { name: 'OK', exact: true }).boundingBox();
+    assert(fontBounds && fontBounds.y >= 0 && fontBounds.y + fontBounds.height <= 480, 'font controls remain reachable at small heights');
+    assert(okBounds && okBounds.y >= 0 && okBounds.y + okBounds.height <= 480, 'OK stays visible at small heights');
+    await addFolder('/added/notes');
+    await settings.getByRole('button', { name: 'Remove pinned folder /two/notes', exact: true }).press('Space');
+    await settings.getByRole('button', { name: 'OK', exact: true }).press('Enter');
+    await pin('/added/notes').waitFor();
+    assert.equal(await pin('/two/notes').count(), 0);
+    const expected = ['/one/notes', '/missing', '/slow', '/slow-error', '/added/notes'];
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('mdedit.appState.v1')).settings.pinnedFolders), expected);
+    assert.deepEqual(await pins.locator('button').evaluateAll(nodes => nodes.map(node => node.title)), expected);
+    assert.equal(await page.locator('.ProseMirror').innerHTML(), documentBefore);
+    await page.reload();
+    await page.getByRole('button', { name: 'Toggle file browser', exact: true }).click();
+    await pin('/added/notes').waitFor();
+    assert.deepEqual(await pins.locator('button').evaluateAll(nodes => nodes.map(node => node.title)), expected);
+  } finally { await browser?.close(); await server.close(); }
+});

@@ -4,9 +4,11 @@ import { ChevronDown, ChevronRight, FileText, Folder, FolderOpen, RefreshCw, Arr
 import * as bridge from "../services/tauriBridge";
 import { basename, parentDirectory } from "../lib/utils";
 import type { DirectoryEntry } from "../types";
+import "./pinnedFolders.css";
 
 interface FolderSidebarProps {
   visible: boolean;
+  pinnedFolders: string[];
   location: { path: string; version: number } | null;
   operations: BrowserFileOperations;
   selectedFolder: string | null;
@@ -22,7 +24,7 @@ interface FolderState {
   error?: string;
 }
 
-export default function FolderSidebar({ visible, location, operations, selectedFolder, onSelectFolder, folderRefresh, currentFilePath, onOpenFile }: FolderSidebarProps) {
+export default function FolderSidebar({ visible, pinnedFolders, location, operations, selectedFolder, onSelectFolder, folderRefresh, currentFilePath, onOpenFile }: FolderSidebarProps) {
   const [root, setRoot] = useState<string | null>(null);
   const [folders, setFolders] = useState<Record<string, FolderState>>({});
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -37,7 +39,9 @@ export default function FolderSidebar({ visible, location, operations, selectedF
   const menuRef = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
   const generation = useRef(0);
-  useEffect(() => () => { generation.current++; }, []);
+  const navigationRequest = useRef(0);
+  const [navigating, setNavigating] = useState(false);
+  useEffect(() => () => { generation.current++; navigationRequest.current++; }, []);
 
   const loadFolder = async (path: string, version = generation.current) => {
     setFolders((state) => ({ ...state, [path]: { ...state[path], loading: true, error: undefined } }));
@@ -52,15 +56,25 @@ export default function FolderSidebar({ visible, location, operations, selectedF
   };
 
   const navigate = async (path: string) => {
-    const version = ++generation.current;
-    setRoot(path);
-    onSelectFolder(path);
-    setSelectedRow(currentFilePath);
-    setFolders({});
-    setExpanded(new Set());
+    const request = ++navigationRequest.current;
+    setNavigating(true);
     setMenu(null);
     setError(null);
-    await loadFolder(path, version);
+    try {
+      const entries = await bridge.listMarkdownDirectory(path);
+      if (request !== navigationRequest.current) return;
+      generation.current++;
+      setRoot(path);
+      onSelectFolder(path);
+      setSelectedRow(currentFilePath);
+      setFolders({ [path]: { entries } });
+      setExpanded(new Set());
+    } catch (cause) {
+      if (request !== navigationRequest.current) return;
+      setError(`Could not open folder ${path}: ${String(cause)}`);
+    } finally {
+      if (request === navigationRequest.current) setNavigating(false);
+    }
   };
 
   useEffect(() => { if (location) void navigate(location.path); }, [location]);
@@ -278,6 +292,15 @@ export default function FolderSidebar({ visible, location, operations, selectedF
           void loadFolder(root, version);
         }}><RefreshCw size={16} /></button>
       </div>
+      {pinnedFolders.length > 0 && <section className="browser-pinned-folders" aria-labelledby="browser-pinned-title">
+        <h3 id="browser-pinned-title">Pinned folders</h3>
+        <ul>{pinnedFolders.map(path => <li key={path}>
+          <button type="button" title={path} disabled={choosing || switching} aria-label={`Open pinned folder ${path}`} onClick={() => void navigate(path)}>
+            <Folder size={16} aria-hidden="true" /><span><strong>{basename(path.replace(/[\\/]+$/, "")) || path}</strong><small>{path}</small></span>
+          </button>
+        </li>)}</ul>
+      </section>}
+      {navigating && <p className="folder-message" role="status">Opening folder…</p>}
       {error ? <p className="folder-message" role="alert">{error}</p> : null}
       {root ? <>
         <button type="button" className={`folder-root ${selectedFolder === root ? "selected" : ""} ${drag?.target === root ? "drop-target" : ""}`} data-folder-path={root} onContextMenu={event => { event.preventDefault(); setMenu({ path: root, directory: true, x: Math.min(event.clientX, innerWidth - 210), y: Math.min(event.clientY, innerHeight - 210) }); }} title={root} aria-pressed={selectedFolder === root} onClick={() => { onSelectFolder(root); setSelectedRow(root); }}><FolderOpen size={16} /><strong>{basename(root) || root}</strong></button>

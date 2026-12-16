@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { editorFontStyle } from "../lib/editorFontStyle";
+import { normalizePinnedFolders } from "../services/appStateService";
+import { basename } from "../lib/utils";
+import "./pinnedFolders.css";
 import type { AppSettings } from "../services/appStateService";
-import { listFontFamilies } from "../services/tauriBridge";
+import { listFontFamilies, openFolderDialog } from "../services/tauriBridge";
 
 interface FontAccessWindow extends Window {
   queryLocalFonts?: () => Promise<{ family: string }[]>;
@@ -24,6 +27,9 @@ export default function SettingsDialog({ settings, onApply, onClose }: Props) {
   const fontWindow = window as FontAccessWindow;
   const [status, setStatus] = useState<"loading" | "ready" | "manual">(desktop ? "loading" : "manual");
   const [message, setMessage] = useState("");
+  const alive = useRef(true);
+  const [addingFolder, setAddingFolder] = useState(false);
+  const [folderError, setFolderError] = useState("");
   const [saveFailed, setSaveFailed] = useState(false);
 
   function setFamily(value: string) {
@@ -48,8 +54,20 @@ export default function SettingsDialog({ settings, onApply, onClose }: Props) {
       codeFontFamily: findInstalledFamily(draft.codeFontFamily) ?? (draft.codeFontFamily?.trim() || null),
       openFilesInNewTabs: draft.openFilesInNewTabs,
       reopenLastFileOnStartup: draft.reopenLastFileOnStartup,
+      pinnedFolders: draft.pinnedFolders,
     });
     if (!saved) setSaveFailed(true);
+  }
+
+  async function addFolder() {
+    setAddingFolder(true);
+    setFolderError("");
+    try {
+      const path = await openFolderDialog();
+      if (path && alive.current) setDraft(previous => ({ ...previous, pinnedFolders: normalizePinnedFolders([...previous.pinnedFolders, path]) }));
+    } catch (error) {
+      if (alive.current) setFolderError(`Could not choose a folder: ${String(error)}`);
+    } finally { if (alive.current) setAddingFolder(false); }
   }
 
   function showFamilies(names: string[]) {
@@ -75,6 +93,7 @@ export default function SettingsDialog({ settings, onApply, onClose }: Props) {
   }
 
   useEffect(() => {
+    alive.current = true;
     const node = dialog.current!;
     node.showModal();
     let active = true;
@@ -87,7 +106,7 @@ export default function SettingsDialog({ settings, onApply, onClose }: Props) {
         setStatus("manual");
       });
     }
-    return () => { active = false; node.close(); };
+    return () => { active = false; alive.current = false; node.close(); };
   }, [desktop]);
 
   const query = search.trim().toLowerCase();
@@ -107,6 +126,7 @@ export default function SettingsDialog({ settings, onApply, onClose }: Props) {
       }
     }}>
     <div className="help-dialog-header"><h2 id="font-title">Settings</h2></div>
+    <div className="settings-scroll">
     <div className="settings-appearance">
       <label htmlFor="appearance-theme">Appearance</label>
       <select id="appearance-theme" value={draft.theme} onChange={event => setDraft(previous => ({ ...previous, theme: event.target.value as AppSettings["theme"] }))}>
@@ -115,7 +135,20 @@ export default function SettingsDialog({ settings, onApply, onClose }: Props) {
       <label className="settings-tab-preference"><input type="checkbox" checked={draft.openFilesInNewTabs}
         onChange={event => setDraft(previous => ({ ...previous, openFilesInNewTabs: event.target.checked }))} />
         Open files from the file browser in new tabs</label>
-      <h3>Fonts</h3>
+    </div>
+    <section className="settings-pinned-folders" aria-labelledby="pinned-folders-title">
+      <h3 id="pinned-folders-title">Pinned folders</h3>
+      <p>Shortcuts in Files. Removing a shortcut leaves the folder on disk.</p>
+      <ul>
+        {draft.pinnedFolders.map(path => <li key={path}>
+          <span><strong>{basename(path.replace(/[\\/]+$/, "")) || path}</strong><small>{path}</small></span>
+          <button type="button" aria-label={`Remove pinned folder ${path}`} onClick={() => setDraft(previous => ({ ...previous, pinnedFolders: previous.pinnedFolders.filter(item => item !== path) }))}>Remove</button>
+        </li>)}
+      </ul>
+      <button type="button" disabled={addingFolder} onClick={() => void addFolder()}>Add folder…</button>
+      {folderError && <p role="alert">{folderError}</p>}
+    </section>
+    <div className="settings-appearance"><h3>Fonts</h3>
     </div>
     <div className="font-switch" role="group" aria-label="Font settings category">
       <button type="button" aria-pressed={!editingCode} aria-describedby="font-text-description"
@@ -163,10 +196,11 @@ export default function SettingsDialog({ settings, onApply, onClose }: Props) {
         </>}
       </section>
     </div>
+    </div>
     {saveFailed && <p className="font-save-error" role="alert">Could not save settings. Select OK to try again.</p>}
     <div className="font-actions">
       <button type="button" onClick={onClose}>Cancel</button>
-      <button type="button" onClick={applySettings}>OK</button>
+      <button type="button" disabled={addingFolder} onClick={applySettings}>OK</button>
     </div>
   </dialog>;
 }

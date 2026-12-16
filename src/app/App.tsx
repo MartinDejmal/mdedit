@@ -102,6 +102,7 @@ function AppContent() {
       <div className="workspace-main" style={editorFontStyle(appearanceSettings)}>
         <FolderSidebar
           visible={isBrowserVisible}
+          pinnedFolders={appearanceSettings.pinnedFolders}
           location={browserLocation}
           operations={browserOperations}
           selectedFolder={selectedBrowserFolder}
