@@ -140,7 +140,7 @@ jobs:
       - run: npm ci
       - name: Test native file browser
         if: matrix.name == 'Linux x64'
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml folder_browser::tests
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib
       - name: Build and upload bundles
         uses: tauri-apps/tauri-action@944946e3e4cac6603d1fe8f514171e9ecd3c78aa # v1
         env:

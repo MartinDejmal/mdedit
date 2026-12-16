@@ -21,7 +21,7 @@ function AppContent() {
   const { isDirty, currentFilePath, activeDocument, currentCanonicalMarkdown } = useDocumentStore();
   const {
     sourceMode, sourceText, sourceDocumentRevision, sourceCursor, sourceScrollTop, reportSourceCursor, changeSource, toggleSource, switchingMode,
-    documentSwitching,
+    documentSwitching, sourceSelection, fileSearchNotice, dismissFileSearchNotice, showFileSearchInMarkdown, handleOpenSearchResult,
     sourceCanUndo, sourceCanRedo, undoSource, redoSource,
     activeDialog,
     showSettings,
@@ -98,6 +98,11 @@ function AppContent() {
         onShowSettings={isTauri() ? undefined : showSettings}
       />
       <FindBar source={sourceMode ? { text: sourceText, onChange: changeSource } : undefined} editor={editor} enabled={hasActiveDocument} filePath={currentFilePath} documentKey={tabs.find(tab => tab.active)?.id ?? "none"} />
+      {fileSearchNotice && <div role="status" className="file-search-editor-notice">
+        <span>Could not verify the exact match from saved line {fileSearchNotice.line}. The document may have changed or the match may be hidden Markdown syntax.</span>{" "}
+        {fileSearchNotice.canShowMarkdown && <button type="button" onClick={() => void showFileSearchInMarkdown()}>Show in Markdown</button>}{" "}
+        <button type="button" aria-label="Dismiss search navigation notice" onClick={dismissFileSearchNotice}>Dismiss</button>
+      </div>}
       <DocumentTabs tabs={tabs.map(tab => ({ ...tab, active: tab.id === tabs.find(item => item.active)?.id }))}
         onActivate={activateTab} onClose={id => void closeTab(id)} />
       <div className="workspace-main" style={editorFontStyle(appearanceSettings)}>
@@ -115,8 +120,10 @@ function AppContent() {
           folderRefresh={folderRefresh}
           currentFilePath={currentFilePath}
           onOpenFile={handleOpenBrowserFile}
+          onOpenSearchResult={handleOpenSearchResult}
         />
         <EditorArea
+          sourceSelection={sourceSelection}
           sourceMode={sourceMode} sourceText={sourceText} sourceDocumentRevision={sourceDocumentRevision}
           onSourceChange={changeSource} onSourceCursor={reportSourceCursor} sourceCursor={sourceCursor} sourceScrollTop={sourceScrollTop}
           sourceReadOnly={documentSwitching}

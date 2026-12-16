@@ -1,5 +1,10 @@
 use serde::Serialize;
 
+pub fn is_markdown_path(path: &std::path::Path) -> bool {
+    path.extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("md"))
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DirectoryEntry {
@@ -18,9 +23,7 @@ pub fn markdown_directory_entries(path: &std::path::Path) -> Result<Vec<Director
         let entry = entry.map_err(|e| e.to_string())?;
         let kind = entry.file_type().map_err(|e| e.to_string())?;
         let entry_path = entry.path();
-        let is_markdown = entry_path
-            .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("md"));
+        let is_markdown = is_markdown_path(&entry_path);
         if kind.is_dir() || (kind.is_file() && is_markdown) {
             entries.push(DirectoryEntry {
                 name: entry.file_name().to_string_lossy().into_owned(),

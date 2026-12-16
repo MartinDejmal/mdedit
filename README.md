@@ -29,6 +29,7 @@ The English user guide is bundled in the application alongside Czech help. Contr
 - [View → Settings…](docs/user-documentation.html#fonts) nabízí vyhledávání nainstalovaných fontů a samostatnou volbu pro nadpisy/běžný text a inline/blokový kód, živý náhled, návrat k výchozím písmům a uložení obou voleb mezi spuštěními. OK použije volby pro všechny dokumenty, Cancel/Escape je zahodí. Nastavení nemění Markdown, stav uložení ani HTML/PDF exporty; při nedostupném seznamu lze zadat název rodiny ručně.
 - Přepínání WYSIWYG / editovatelného Markdown zdroje přes lištu a View; Save, export, statistiky a hledání pracují s aktivním režimem. Samotné přepnutí nemění soubor; historie se při přepnutí režimu obnoví.
 - Find/Replace (Ctrl/Cmd+F / Ctrl/Cmd+H), regulární výrazy, zvýraznění, náhrada všech shod jedním krokem Undo.
+- **Files → Search in files** vyhledá doslovný text v uložených souborech `.md` pod aktuálním kořenem včetně podsložek. Zobrazí až 500 shod s cestou, řádkem a úryvkem. Pro neuložené změny používejte Ctrl/Cmd+F v aktivní kartě.
 - Undo/Redo v liště, cyklus H1/H2/H3, převod vybrané položky seznamu na nadpis, Tab/Shift+Tab pro nejbližší položku seznamu, úkoly, odkazy, obrázky URL a kód. Jazyk bloku kódu se vybírá šipkou vedle tlačítka Code block.
 - Tabulka bez výběru 3×3; s výběrem odpovídá počtu řádků, podporuje TSV a běžné Markdown tabulky a zachovává inline formátování.
 - Mermaid náhled a PDF diagramy fungují offline. HTML export zůstává samostatným dokumentem se styly a CDN pro jeho Mermaid náhled; pro tento náhled potřebuje internet.
@@ -91,7 +92,7 @@ npm run test:documents
 npm run test:toolbar
 npm run test:mermaid
 npm run test:pdf
-cargo test --locked --manifest-path src-tauri/Cargo.toml folder_browser::tests
+cargo test --locked --manifest-path src-tauri/Cargo.toml --lib
 ```
 
 Rust testy vyžadují toolchain i systémové závislosti nativního projektu. Release workflow v `.github/workflows` sestavuje Windows x64, macOS Intel/Apple Silicon a Linux x64/ARM64; podpisy a aktuální balíčky ověřujte u konkrétního vydání.

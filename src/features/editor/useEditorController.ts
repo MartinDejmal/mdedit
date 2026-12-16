@@ -1,3 +1,5 @@
+import { resolveFileSearchSource, resolveFileSearchVisual, type SourceSearchSelection } from "./fileSearchNavigation";
+import type { FileSearchMatch } from "../../services/tauriBridge";
 import { useSourceBuffer } from "./useSourceBuffer";
 import { parseMarkdownToEditorContent } from "../../services/markdownService";
 import { openFind } from "../../components/FindBar";
@@ -75,6 +77,11 @@ function buildWindowTitle(params: {
   return `${prefix}${basename(path ?? "")} - ${APP_NAME}`;
 }
 export interface EditorController {
+  sourceSelection: SourceSearchSelection | null;
+  fileSearchNotice: { line: number; canShowMarkdown: boolean } | null;
+  dismissFileSearchNotice: () => void;
+  showFileSearchInMarkdown: () => Promise<void>;
+  handleOpenSearchResult: (match: FileSearchMatch, shiftKey?: boolean) => Promise<void>;
   sourceMode: boolean;
   sourceText: string;
   sourceDocumentRevision: number;
@@ -135,6 +142,10 @@ export interface EditorController {
 export function useEditorController(): EditorController {
   const source = useSourceBuffer();
   const modeTicket = useRef(0);
+  const fileSearchRequest = useRef(0);
+  const [sourceSelection, setSourceSelection] = useState<SourceSearchSelection | null>(null);
+  const [fileSearchFallback, setFileSearchFallback] = useState<{ match: FileSearchMatch; tab: string; request: number; ticket: number; visual: boolean } | null>(null);
+  const dismissFileSearchNotice = useCallback(() => setFileSearchFallback(null), []);
   const [switchingMode, setSwitchingMode] = useState(false);
   const [documentSwitching, setDocumentSwitching] = useState(false);
   const [activeDialog, setActiveDialog] = useState<HelpView | "settings">(null);
@@ -225,6 +236,8 @@ export function useEditorController(): EditorController {
     const target = tabSnapshots.current.get(id);
     if (!target || id === activeTabId.current) return;
     if (activeTabId.current) captureTab(activeTabId.current);
+    setFileSearchFallback(null);
+    setSourceSelection(null);
     activeTabId.current = id;
     modeTicket.current++;
     beginDocumentSession();
@@ -279,6 +292,8 @@ export function useEditorController(): EditorController {
     (html: string) => {
       if (!editor) return;
       modeTicket.current++;
+      setSourceSelection(null);
+      setFileSearchFallback(null);
       isApplyingRemoteContent.current = true;
       editor.commands.setContent(html, true);
       // Undo must start with user edits in this document, not loading a file or
@@ -305,6 +320,8 @@ export function useEditorController(): EditorController {
   const toggleSource = useCallback(async () => {
     if (!editor || !useDocumentStore.getState().hasActiveDocument || switchingMode || browserSwitchInFlight.current || document.querySelector("dialog[open]")) return;
     browserSwitchInFlight.current = true;
+    setSourceSelection(null);
+    setFileSearchFallback(null);
     const ticket = ++modeTicket.current;
     setSwitchingMode(true);
     try {
@@ -453,6 +470,9 @@ export function useEditorController(): EditorController {
   const browserOperations = useBrowserFileOperations(actionContext, browserSwitchInFlight);
 
   const handleOpenBrowserFile = useCallback(async (path: string, shiftKey = false) => {
+    fileSearchRequest.current++;
+    setFileSearchFallback(null);
+    setSourceSelection(null);
     if (browserSwitchInFlight.current) return useDocumentStore.getState().currentFilePath;
     const alreadyOpen = tabsRef.current.find(tab => tab.path && normalizedPath(tab.path) === normalizedPath(path));
     if (alreadyOpen) { activateTab(alreadyOpen.id); return path; }
@@ -488,6 +508,62 @@ export function useEditorController(): EditorController {
       browserSwitchInFlight.current = false;
     }
   }, [actionContext, activateTab, beginTabOpen, editor, finishTabOpen, persistedState.settings.openFilesInNewTabs, requestSaveChanges, setEditorHtml]);
+
+  const handleOpenSearchResult = useCallback(async (match: FileSearchMatch, shiftKey = false) => {
+    if (browserSwitchInFlight.current || !editor) return;
+    const initialRequest = ++fileSearchRequest.current;
+    setFileSearchFallback(null);
+    setSourceSelection(null);
+    try {
+      const metadata = await bridge.getFileMetadata(match.path);
+      if (initialRequest !== fileSearchRequest.current) return;
+      if (metadata.isDirectory) throw new Error("This search result is no longer a file. Search again.");
+    } catch (error) {
+      if (initialRequest !== fileSearchRequest.current) return;
+      notify.warning({ title: "Search result unavailable", message: "The saved file is no longer available. Search again to refresh the results." });
+      throw error;
+    }
+    if (browserSwitchInFlight.current) return;
+    const opening = handleOpenBrowserFile(match.path, shiftKey);
+    const request = fileSearchRequest.current;
+    await opening;
+    const tab = activeTabId.current;
+    if (request !== fileSearchRequest.current || !tab || normalizedPath(useDocumentStore.getState().currentFilePath ?? "") !== normalizedPath(match.path)) return;
+    const ticket = modeTicket.current;
+    const valid = () => !browserSwitchInFlight.current && request === fileSearchRequest.current && ticket === modeTicket.current && tab === activeTabId.current
+      && normalizedPath(useDocumentStore.getState().currentFilePath ?? "") === normalizedPath(match.path);
+    const visual = !source.modeRef.current;
+    const doc = editor.state.doc;
+    if (visual) await reconcileCanonicalFromEditorHtml(editor.getHTML());
+    if (!valid() || (visual && doc !== editor.state.doc)) return;
+    const state = useDocumentStore.getState();
+    const markdown = visual ? (state.isDirty ? state.currentCanonicalMarkdown : state.activeDocument.rawLoadedContent) : source.textRef.current;
+    const range = resolveFileSearchSource(markdown, match);
+    if (range && !visual) {
+      setSourceSelection({ ...range, text: markdown, request });
+      return;
+    }
+    if (range && visual) {
+      try {
+        const visible = await resolveFileSearchVisual(markdown, range, editor.schema, doc);
+        if (!valid() || doc !== editor.state.doc) return;
+        if (visible) { editor.chain().focus().setTextSelection(visible).scrollIntoView().run(); return; }
+      } catch { /* An unsupported projection safely falls back to the original line notice. */ }
+    }
+    if (valid()) setFileSearchFallback({ match, tab, request, ticket, visual });
+  }, [editor, handleOpenBrowserFile, notify, source.modeRef, source.textRef]);
+
+  const showFileSearchInMarkdown = useCallback(async () => {
+    const fallback = fileSearchFallback;
+    if (!fallback || !fallback.visual || fallback.tab !== activeTabId.current || fallback.request !== fileSearchRequest.current || fallback.ticket !== modeTicket.current) return;
+    await toggleSource();
+    if (!source.modeRef.current || fallback.tab !== activeTabId.current || fallback.request !== fileSearchRequest.current
+      || normalizedPath(useDocumentStore.getState().currentFilePath ?? "") !== normalizedPath(fallback.match.path)) return;
+    const markdown = source.textRef.current;
+    const range = resolveFileSearchSource(markdown, fallback.match);
+    if (range) setSourceSelection({ ...range, text: markdown, request: fallback.request });
+    else setFileSearchFallback({ ...fallback, ticket: modeTicket.current, visual: false });
+  }, [fileSearchFallback, toggleSource, source.modeRef, source.textRef]);
 
   const handleOpen = useCallback(async () => {
     if (browserSwitchInFlight.current) return;
@@ -1084,6 +1160,10 @@ export function useEditorController(): EditorController {
 
   return useMemo(
     () => ({
+      sourceSelection,
+      fileSearchNotice: fileSearchFallback && fileSearchFallback.tab === activeTabId.current && fileSearchFallback.request === fileSearchRequest.current && fileSearchFallback.ticket === modeTicket.current
+        ? { line: fileSearchFallback.match.line, canShowMarkdown: fileSearchFallback.visual } : null,
+      dismissFileSearchNotice, showFileSearchInMarkdown, handleOpenSearchResult,
       sourceMode: source.mode, sourceText: source.text, sourceDocumentRevision: source.documentRevision,
       sourceCursor: source.cursor, sourceScrollTop: source.scrollTop, reportSourceCursor: source.reportCursor,
       documentSwitching,
@@ -1132,6 +1212,7 @@ export function useEditorController(): EditorController {
       closeTab,
     }),
     [
+      sourceSelection, fileSearchFallback, dismissFileSearchNotice, showFileSearchInMarkdown, handleOpenSearchResult,
       source.mode, source.text, source.documentRevision, source.canUndo, source.canRedo, source.change, source.undo, source.redo, toggleSource, switchingMode,
       source.cursor, source.scrollTop, source.reportCursor,
       documentSwitching,

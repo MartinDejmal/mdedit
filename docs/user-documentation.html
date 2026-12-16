@@ -45,6 +45,7 @@ tr{break-inside:avoid}
 <li><a href="#files">Otevření, nový dokument a ukládání</a></li>
 <li><a href="#unsaved">Neuložené změny a potvrzovací dialogy</a></li>
 <li><a href="#browser">Filebrowser: složky a souborové operace</a></li>
+<li><a href="#file-search">Hledání v souborech na disku</a></li>
 <li><a href="#format">Formátování, seznamy a tabulky</a></li>
 <li><a href="#code">Kód a Mermaid</a></li>
 <li><a href="#export">Export HTML a PDF</a></li>
@@ -117,6 +118,12 @@ tr{break-inside:avoid}
 <li><strong>Delete</strong> nebo Delete… žádá potvrzení. Smazání je trvalé; aplikace nepoužívá koš. Smazání otevřeného dokumentu po potvrzení otevře prázdný nepojmenovaný dokument.</li>
 </ul><p>Přesun a přejmenování otevřeného souboru zachovávají jeho neuložený text, stav Modified a aktualizují cestu pro další Save. Chcete-li přejmenovat složku, klikněte na ni pravým tlačítkem a vyberte <strong>Rename…</strong>. Funguje to i na aktuálním kořeni stromu kromě kořene disku nebo sdílení. Zadejte nový název bez cesty. Aplikace aktualizuje cesty v otevřených kartách, posledních souborech a připnutých složkách. Existující položku nepřepíše.</p>
 </section>
+
+<section id="file-search"><h2>Hledání v souborech na disku</h2>
+<p>V panelu <strong>Files</strong> otevřete složku, klikněte na lupu <strong>Search in files</strong>, napište výraz a stiskněte Enter. Prohledá se aktuální kořen a všechny jeho podsložky včetně sbalených větví. Ostatní připnuté složky se samostatně neprohledávají.</p>
+<p>Hledá se v uloženém zdroji souborů <code>.md</code> (včetně <code>.MD</code>), tedy i v kódu a adresách odkazů. Hledání je doslovné, na jednom řádku, bez rozlišení velikosti písmen. Diakritika se zachovává. Rozpracované změny najdete pomocí Ctrl/⌘+F v aktivní kartě. Po uložení hledání zopakujte pomocí <strong>Search again</strong>.</p>
+<p>Kliknutím na úryvek nebo pomocí šipek a Enteru otevřete výskyt. Platí stejná pravidla pro karty a Shift-klik jako ve stromu. Pokud se text změnil nebo je skrytý ve vizuálním režimu, editor vás upozorní. Volbou <strong>Show in Markdown</strong> můžete shodu ověřit ve zdroji.</p>
+<p><strong>Stop</strong> nebo Esc při hledání ponechá dílčí výsledky. Při dosažení 500 shod dotaz zpřesněte. Přeskočené soubory či složky mohou obsahovat další výskyty. Vymazáním dotazu nebo stisknutím Esc po zastavení se vrátíte ke stromu.</p></section>
 
 <section id="format"><h2>Formátování, seznamy a tabulky</h2>
 <ul><li>Lišta nabízí tučné písmo, kurzívu, nadpisy, odrážky, číslování, úkoly, tabulky, odkazy, obrázky a bloky kódu. <strong>Undo / Redo</strong> se aktivují podle dostupné historie.</li>

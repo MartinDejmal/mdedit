@@ -18,7 +18,46 @@ struct FileMetadata {
     modified_ms: Option<u64>,
 }
 
+mod file_search;
 mod folder_browser;
+
+#[tauri::command]
+fn start_file_search(
+    window: tauri::Window,
+    state: tauri::State<'_, std::sync::Arc<file_search::SearchJobs>>,
+    job_id: String,
+    root: String,
+    query: String,
+    on_event: tauri::ipc::Channel<file_search::FileSearchEvent>,
+) {
+    let label = window.label().to_owned();
+    let jobs = state.inner().clone();
+    let token = jobs.start(&label, &job_id);
+    tauri::async_runtime::spawn_blocking(move || {
+        file_search::search(
+            std::path::Path::new(&root),
+            &query,
+            &job_id,
+            &token,
+            |event| {
+                if on_event.send(event).is_err() {
+                    token.store(true, std::sync::atomic::Ordering::Relaxed);
+                }
+            },
+        );
+        jobs.finish(&label, &token);
+    });
+}
+
+#[tauri::command]
+fn cancel_file_search(
+    window: tauri::Window,
+    state: tauri::State<'_, std::sync::Arc<file_search::SearchJobs>>,
+    job_id: String,
+) {
+    state.cancel(window.label(), Some(&job_id));
+}
+
 use folder_browser::{create_markdown_file, markdown_directory_entries, DirectoryEntry};
 
 #[tauri::command]
@@ -276,7 +315,18 @@ fn open_release_page(url: String) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(std::sync::Arc::new(file_search::SearchJobs::default()))
+        .on_window_event(|window, event| {
+            if matches!(event, tauri::WindowEvent::Destroyed) {
+                use tauri::Manager;
+                window
+                    .state::<std::sync::Arc<file_search::SearchJobs>>()
+                    .cancel(window.label(), None);
+            }
+        })
         .invoke_handler(tauri::generate_handler![
+            start_file_search,
+            cancel_file_search,
             open_release_page,
             get_launch_args,
             list_font_families,

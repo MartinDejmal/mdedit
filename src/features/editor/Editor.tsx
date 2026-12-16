@@ -5,6 +5,7 @@
  * created in App so it can be shared with the Toolbar without prop-drilling
  * through extra wrapper components.
  */
+import type { SourceSearchSelection } from "./fileSearchNavigation";
 import SourceEditor from "../../components/SourceEditor";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { FilePlus, FolderOpen, Sparkles } from "lucide-react";
@@ -20,6 +21,7 @@ import {
 } from "./outline";
 
 interface EditorProps {
+  sourceSelection?: SourceSearchSelection | null;
   sourceMode: boolean;
   sourceText: string;
   sourceDocumentRevision: number;
@@ -43,7 +45,7 @@ interface EditorProps {
 }
 
 export default function EditorArea({
-  sourceMode, sourceText, sourceDocumentRevision, onSourceChange, onSourceCursor, sourceCursor, sourceScrollTop, sourceReadOnly,
+  sourceSelection, sourceMode, sourceText, sourceDocumentRevision, onSourceChange, onSourceCursor, sourceCursor, sourceScrollTop, sourceReadOnly,
   editor,
   zoom,
   viewportRef,
@@ -167,7 +169,7 @@ export default function EditorArea({
       ) : null}
       <div ref={viewportRef} className="editor-wrapper">
         <div className="editor-zoom" style={{ zoom: zoom / 100 }}>
-          {sourceMode && <SourceEditor text={sourceText} onChange={onSourceChange} documentRevision={sourceDocumentRevision} onCursor={onSourceCursor} cursor={sourceCursor} scrollTop={sourceScrollTop} readOnly={sourceReadOnly} />}
+          {sourceMode && <SourceEditor searchSelection={sourceSelection} text={sourceText} onChange={onSourceChange} documentRevision={sourceDocumentRevision} onCursor={onSourceCursor} cursor={sourceCursor} scrollTop={sourceScrollTop} readOnly={sourceReadOnly} />}
           <div hidden={sourceMode}><EditorContent editor={editor} className="editor-content" /></div>
         </div>
       </div>

@@ -9,6 +9,7 @@
     "allow-open-file-dialog",
     "allow-open-folder-dialog",
     "allow-list-markdown-directory",
+    "allow-search-markdown-files",
     "allow-create-markdown-document",
     "allow-manage-browser-files",
     "allow-read-text-file",

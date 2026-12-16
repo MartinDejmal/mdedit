@@ -750,6 +750,26 @@ body {
 }
 
 /* The file browser stays to the left of the outline and editor. */
+.file-search-editor-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+  background: var(--color-btn-active-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+.file-search-editor-notice span { flex: 1; }
+.file-search-editor-notice button {
+  background: var(--color-surface);
+  color: inherit;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.file-search-editor-notice button:hover { background: var(--color-btn-hover); }
+
 .workspace-main {
   display: flex;
   flex: 1;

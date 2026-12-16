@@ -65,3 +65,8 @@ commands.allow = ["create_markdown_document"]
 identifier = "allow-manage-browser-files"
 description = "Allows moving, renaming, deleting Markdown files and creating folders."
 commands.allow = ["relocate_markdown_document", "delete_markdown_document", "create_browser_directory"]
+
+[[permission]]
+identifier = "allow-search-markdown-files"
+description = "Searches saved Markdown recursively and cancels this window's search."
+commands.allow = ["start_file_search", "cancel_file_search"]

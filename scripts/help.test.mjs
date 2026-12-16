@@ -158,7 +158,8 @@ test("Help and About are bundled, bilingual, accessible and preserve the active 
     await modal.getByRole('button', { name: 'English', exact: true }).click();
     let guide = page.frameLocator('iframe.help-content');
     await guide.getByRole('heading', { name: 'mdedit user guide', exact: true }).waitFor();
-    assert.equal(await guide.locator('section').count(), 10);
+    assert.equal(await guide.locator('section').count(), 11);
+    await guide.getByRole('heading', { name: 'Searching files on disk' }).waitFor();
     assert(await guide.locator('html').evaluate(node => {
       const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, ctrlKey: true, deltaY: -100 });
       node.dispatchEvent(event); return event.defaultPrevented;

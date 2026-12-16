@@ -45,6 +45,7 @@ tr{break-inside:avoid}
 <li><a href="#files">Opening, creating and saving documents</a></li>
 <li><a href="#unsaved">Unsaved changes and confirmation dialogs</a></li>
 <li><a href="#browser">File browser: folders and file operations</a></li>
+<li><a href="#file-search">Searching files on disk</a></li>
 <li><a href="#format">Formatting, lists and tables</a></li>
 <li><a href="#code">Code and Mermaid</a></li>
 <li><a href="#export">HTML and PDF export</a></li>
@@ -117,6 +118,12 @@ tr{break-inside:avoid}
 <li><strong>Delete</strong> or Delete… requires confirmation. Deletion is permanent; the app does not use the recycle bin. Confirming deletion of the open document opens an empty untitled document.</li>
 </ul><p>Moving or renaming the open file preserves its unsaved content and Modified state, and updates the path used by Save. To rename a folder, right-click it and choose <strong>Rename…</strong>. This also works for the current tree root except at the root of a drive or share. Enter a name without a path. Open tabs, recent files and pinned folders follow the renamed folder. Existing items are never overwritten.</p>
 </section>
+
+<section id="file-search"><h2>Searching files on disk</h2>
+<p>Open a folder in <strong>Files</strong>, click the magnifying glass (<strong>Search in files</strong>), type a phrase and press Enter. The search covers the current root and all its subfolders, including collapsed branches. Other pinned folders are not searched separately.</p>
+<p>The search reads saved <code>.md</code> files (including <code>.MD</code>) as Markdown source, including code and link destinations. It matches literal text on a single line, ignoring case but preserving accents. Use Ctrl/⌘+F to find unsaved edits in the current tab. After saving, choose <strong>Search again</strong> to refresh the results.</p>
+<p>Click a snippet or use the arrow keys and Enter to open a match. Tab settings and Shift-click work as in the tree. If the text has changed or is hidden in visual mode, the editor warns you. Choose <strong>Show in Markdown</strong> to check the source.</p>
+<p><strong>Stop</strong> or Esc during a search keeps partial results. Refine the query if you reach 500 matches. Skipped files or folders may contain additional matches. Clear the query or press Esc after stopping to return to the tree.</p></section>
 
 <section id="format"><h2>Formatting, lists and tables</h2>
 <ul><li>The toolbar provides bold, italic, headings, bullet/ordered/task lists, tables, links, images and code blocks. <strong>Undo / Redo</strong> availability follows the edit history.</li>

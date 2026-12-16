@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
 import { requestLinkUrl } from "../features/editor/editorCommands";
 import { insertSourceLink, toggleSourceMark, type SourceEdit } from "../features/editor/sourceFormatting";
+import type { SourceSearchSelection } from "../features/editor/fileSearchNavigation";
 import { useAppUx } from "../features/ux/useAppUx";
 
-export default function SourceEditor({ text, onChange, documentRevision, onCursor, cursor, scrollTop, readOnly }: {
+export default function SourceEditor({ text, onChange, documentRevision, onCursor, cursor, scrollTop, readOnly, searchSelection }: {
+  searchSelection?: SourceSearchSelection | null;
   text: string; onChange: (text: string) => void; documentRevision: number; onCursor: (offset: number, scrollTop?: number) => void; cursor: number; scrollTop: number; readOnly: boolean;
 }) {
   const { requestInput } = useAppUx();
@@ -21,6 +23,20 @@ export default function SourceEditor({ text, onChange, documentRevision, onCurso
     node.scrollTop = scrollTop;
     if (!document.querySelector("dialog[open]")) node.focus({ preventScroll: true });
   }, [documentRevision]);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || !searchSelection || node.value !== searchSelection.text || readOnly) return;
+    node.focus({ preventScroll: true });
+    node.setSelectionRange(searchSelection.from, searchSelection.to);
+    // wrap=off makes the source line number a reliable scrolling coordinate.
+    const line = node.value.slice(0, searchSelection.from).split("\n").length - 1;
+    const style = getComputedStyle(node);
+    const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5;
+    node.scrollTop = Math.max(0, line * lineHeight - node.clientHeight / 2);
+    const column = searchSelection.from - node.value.lastIndexOf("\n", searchSelection.from - 1) - 1;
+    node.scrollLeft = Math.max(0, column * parseFloat(style.fontSize) * 0.6 - node.clientWidth / 2);
+    report();
+  }, [searchSelection, documentRevision, readOnly]);
   useEffect(() => { report(); }, [text]);
   const format = async (key: string) => {
     const node = ref.current;

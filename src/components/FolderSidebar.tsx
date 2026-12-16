@@ -1,11 +1,13 @@
 import type { BrowserFileOperations } from "../features/documents/useBrowserFileOperations";
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, FileText, Folder, FolderOpen, RefreshCw, ArrowUp, FolderPlus } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronRight, FileText, Folder, FolderOpen, RefreshCw, ArrowUp, FolderPlus, Search } from "lucide-react";
 import * as bridge from "../services/tauriBridge";
 import { pinnedFolderKey } from "../services/appStateService";
 import { basename, parentDirectory, remapPathBranch } from "../lib/utils";
 import type { DirectoryEntry } from "../types";
 import "./pinnedFolders.css";
+import FileSearchPanel from "./FileSearchPanel";
+import type { FileSearchMatch } from "../services/tauriBridge";
 
 interface FolderSidebarProps {
   visible: boolean;
@@ -21,6 +23,7 @@ interface FolderSidebarProps {
   folderRefresh: { path: string; version: number } | null;
   currentFilePath: string | null;
   onOpenFile: (path: string, shiftKey?: boolean) => Promise<string | null>;
+  onOpenSearchResult: (match: FileSearchMatch, shiftKey?: boolean) => Promise<void>;
 }
 
 interface FolderState {
@@ -29,8 +32,29 @@ interface FolderState {
   error?: string;
 }
 
-export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFolder, width, onWidthChange, outlineWidth, location, operations, selectedFolder, onSelectFolder, folderRefresh, currentFilePath, onOpenFile }: FolderSidebarProps) {
+export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFolder, width, onWidthChange, outlineWidth, location, operations, selectedFolder, onSelectFolder, folderRefresh, currentFilePath, onOpenFile, onOpenSearchResult }: FolderSidebarProps) {
   const sidebarRef = useRef<HTMLElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const treeScroll = useRef(0);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchResultsVisible, setSearchResultsVisible] = useState(false);
+  const [searchRefresh, setSearchRefresh] = useState(0);
+  const previousResultsVisible = useRef(false);
+  const showSearchResults = useCallback((show: boolean) => {
+    if (show && !previousResultsVisible.current && contentRef.current) treeScroll.current = contentRef.current.scrollTop;
+    setSearchResultsVisible(show);
+  }, []);
+  useLayoutEffect(() => {
+    const content = contentRef.current;
+    if (!content) return;
+    if (searchResultsVisible && !previousResultsVisible.current) content.scrollTop = 0;
+    if (!searchResultsVisible && previousResultsVisible.current) content.scrollTop = treeScroll.current;
+    previousResultsVisible.current = searchResultsVisible;
+  }, [searchResultsVisible]);
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false); setSearchResultsVisible(false);
+    requestAnimationFrame(() => sidebarRef.current?.querySelector<HTMLButtonElement>(".folder-tree-item.active, .folder-root")?.focus());
+  }, []);
   const resizePointer = useRef<number | null>(null);
   const [maxWidth, setMaxWidth] = useState(600);
   useEffect(() => {
@@ -49,6 +73,12 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
   }, [visible, outlineWidth]);
   const displayedWidth = Math.max(170, Math.min(maxWidth, width));
   const [root, setRoot] = useState<string | null>(null);
+  useEffect(() => bridge.onTextFileSaved(path => {
+    const normalize = (value: string) => value.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+    if (root && normalize(path).startsWith(normalize(root) + "/")) setSearchRefresh(value => value + 1);
+  }), [root]);
+  useEffect(() => { setSearchRefresh(value => value + 1); }, [folderRefresh]);
+  useEffect(() => { setSearchResultsVisible(false); }, [root]);
   const [folders, setFolders] = useState<Record<string, FolderState>>({});
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
@@ -128,6 +158,7 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
       if (!path) return;
       setSelectedRow(kind === "delete" ? null : path);
       if (kind !== "delete") onSelectFolder(kind === "folder" ? path : parentDirectory(path));
+      setSearchRefresh(value => value + 1);
       await reload();
       if (kind === "file") {
         const folder = parentDirectory(path);
@@ -245,6 +276,10 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
     }
   };
 
+  const chooseFolderRef = useRef(chooseFolder);
+  chooseFolderRef.current = chooseFolder;
+  const chooseSearchFolder = useCallback(() => { void chooseFolderRef.current(); }, []);
+
   const openFile = async (path: string, shiftKey = false) => {
     if (busy.current) return;
     busy.current = true;
@@ -334,9 +369,13 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
 
   return (
     <aside ref={sidebarRef} className="folder-sidebar" aria-label="File browser" hidden={!visible} style={{ width: displayedWidth }}>
-      <div className="folder-sidebar-content">
+      <div ref={contentRef} className="folder-sidebar-content">
       <div className="folder-sidebar-header">
         <h2>Files</h2>
+        <button type="button" title="Search in files" aria-label="Search in files" aria-pressed={searchOpen} disabled={choosing || switching} onClick={() => {
+          if (!root) { setSearchOpen(true); void chooseFolder(); }
+          else if (searchOpen) closeSearch(); else setSearchOpen(true);
+        }}><Search size={16} /></button>
         <button type="button" onClick={() => void chooseFolder()} disabled={choosing || switching} title="Open folder" aria-label="Open folder">
           <FolderOpen size={17} />
         </button>
@@ -345,11 +384,13 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
         <button type="button" disabled={!root || choosing || switching} title="Refresh folder" aria-label="Refresh folder" onClick={() => {
           if (!root) return;
           const version = ++generation.current;
+          setSearchRefresh(value => value + 1);
           setExpanded(new Set());
           setFolders({});
           void loadFolder(root, version);
         }}><RefreshCw size={16} /></button>
       </div>
+      {searchOpen && !root && <p className="folder-message"><button type="button" onClick={() => void chooseFolder()}>Open folder…</button></p>}
       {pinnedFolders.length > 0 && <section className="browser-pinned-folders" aria-labelledby="browser-pinned-title">
         <h3 id="browser-pinned-title">Pinned folders</h3>
         <ul>{pinnedFolders.map(path => <li key={path}>
@@ -363,6 +404,8 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
           </button>
         </li>)}</ul>
       </section>}
+      {root && <FileSearchPanel key={root} root={root} open={searchOpen} visible={visible} refreshVersion={searchRefresh} onClose={closeSearch} onResultsVisible={showSearchResults} onOpenResult={onOpenSearchResult} onChooseFolder={chooseSearchFolder} />}
+      <div className="folder-browser-tree" hidden={searchResultsVisible}>
       {navigating && <p className="folder-message" role="status">Opening folder…</p>}
       {error ? <p className="folder-message" role="alert">{error}</p> : null}
       {root ? <>
@@ -372,6 +415,7 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
         <p>Choose a folder to browse its Markdown files.</p>
         <button type="button" onClick={() => void chooseFolder()} disabled={choosing}>Choose folder</button>
       </div>}
+      </div>
       {menu ? <div ref={menuRef} className="browser-context-menu" role="menu" aria-label="File actions" style={{ left: Math.max(0, menu.x), top: Math.max(0, menu.y) }}>
         {menu.directory ? <>
           <button role="menuitem" onClick={() => {

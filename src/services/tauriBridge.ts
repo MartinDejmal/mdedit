@@ -3,13 +3,50 @@
  *
  * Thin wrapper around Tauri APIs, typed and centralized.
  */
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import type { DragDropEvent } from "@tauri-apps/api/webview";
 import type { DirectoryEntry, FileMetadata } from "../types";
 
 export type { DragDropEvent };
+
+/** Source lines are one-based. Ranges are half-open UTF-16 offsets. */
+export interface FileSearchMatch {
+  path: string;
+  relativePath: string;
+  line: number;
+  start: number;
+  end: number;
+  value: string;
+  linePrefix: string;
+  lineSuffix: string;
+  snippet: string;
+  snippetStart: number;
+  snippetEnd: number;
+}
+
+export interface FileSearchEvent {
+  type: "batch" | "progress" | "done";
+  jobId: string;
+  matches?: FileSearchMatch[];
+  scannedFiles: number;
+  matchedFiles: number;
+  skippedFiles: number;
+  skippedDirectories: number;
+  status?: "completed" | "cancelled" | "limit" | "error";
+  error?: string;
+}
+
+export function startFileSearch(
+  jobId: string, root: string, query: string, onEvent: (event: FileSearchEvent) => void,
+): Promise<void> {
+  return invoke("start_file_search", { jobId, root, query, onEvent: new Channel<FileSearchEvent>(onEvent) });
+}
+
+export function cancelFileSearch(jobId: string): Promise<void> {
+  return invoke("cancel_file_search", { jobId });
+}
 
 export function listFontFamilies(): Promise<string[]> {
   return invoke<string[]>("list_font_families");
@@ -25,9 +62,18 @@ export async function readTextFile(path: string): Promise<string> {
   return invoke<string>("read_text_file", { path });
 }
 
+const saveListeners = new Set<(path: string) => void>();
+
+/** Successful local writes invalidate snapshots such as Files search results. */
+export function onTextFileSaved(listener: (path: string) => void): () => void {
+  saveListeners.add(listener);
+  return () => { saveListeners.delete(listener); };
+}
+
 /** Writes `content` to the file at `path`. */
 export async function saveTextFile(path: string, content: string): Promise<void> {
-  return invoke<void>("save_text_file", { path, content });
+  await invoke<void>("save_text_file", { path, content });
+  saveListeners.forEach(listener => listener(path));
 }
 
 /** Shows save dialog, writes `content`, and returns saved path. */

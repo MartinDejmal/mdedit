@@ -92,6 +92,127 @@ async function withFileBrowser(run) {
   } finally { await browser?.close(); await server.close(); }
 }
 
+// Simulate the native channel independently of the Rust traversal tests. Keep
+// cancelled jobs around so that a late IPC message can be delivered deliberately.
+async function openFileSearch(page) {
+  page.setDefaultTimeout(6000);
+  await page.locator('.status-path[title="/work/a.md"]').waitFor();
+  await page.evaluate(() => {
+    const api = window.__TAURI_INTERNALS__;
+    const invoke = api.invoke;
+    window.searches = [];
+    window.cancelled = [];
+    api.invoke = async (command, args) => {
+      if (command === 'cancel_file_search') { cancelled.push(args.jobId); return; }
+      if (command !== 'start_file_search') return invoke(command, args);
+      searches.push(args);
+    };
+    window.sendResults = (index, path, finish = true) => {
+      const { jobId, query, onEvent, root } = searches[index];
+      const matches = [];
+      files[path].split(/\r?\n/).forEach((snippet, i) => {
+        for (let start = snippet.indexOf(query); start >= 0; start = snippet.indexOf(query, start + query.length)) {
+          const end = start + query.length;
+          matches.push({ path, relativePath: path.slice(root.length + 1), value: query, line: i + 1,
+            start, end, snippet, snippetStart: start, snippetEnd: end,
+            linePrefix: snippet.slice(0, start), lineSuffix: snippet.slice(end) });
+        }
+      });
+      const counts = { jobId, scannedFiles: 1, matchedFiles: 1, skippedFiles: 0, skippedDirectories: 0 };
+      onEvent.onmessage({ ...counts, type: 'batch', matches });
+      if (finish) onEvent.onmessage({ ...counts, type: 'done', status: 'completed' });
+    };
+  });
+  await page.getByRole('button', { name: 'Toggle file browser', exact: true }).click();
+  await page.locator('.folder-root[title="/work"]').waitFor();
+  await page.locator('.folder-tree-item[title="/work/dest"]').click();
+  await page.getByRole('button', { name: 'Search in files', exact: true }).click();
+  return page.getByLabel('Search saved Markdown files', { exact: true });
+}
+
+test('#82 Cancels stale searches, preserves partial results and restores the expanded tree', () => withFileBrowser(async page => {
+  const field = await openFileSearch(page);
+  const results = page.locator('.file-search-match');
+  await field.fill('Original');
+  await field.press('Enter');
+  await field.fill('target');
+  await field.press('Enter');
+  await page.waitForFunction(() => searches.length === 2 && cancelled.includes(searches[0].jobId));
+  await page.evaluate(() => {
+    sendResults(1, '/work/dest/c.md', false);
+    sendResults(0, '/work/a.md');
+  });
+  await results.first().waitFor();
+  assert.deepEqual(await results.locator('mark').allTextContents(), ['target']);
+  await field.press('Escape');
+  await page.waitForFunction(() => cancelled.includes(searches[1].jobId));
+  await page.evaluate(() => sendResults(1, '/work/dest/c.md'));
+  assert.equal(await results.count(), 1);
+  await field.press('Escape');
+  await page.locator('.folder-tree-item[title="/work/dest/c.md"]').waitFor();
+}));
+
+test('#82 Distinguishes unreadable roots, skipped files and stale results after navigation', () => withFileBrowser(async page => {
+  const field = await openFileSearch(page);
+  await field.fill('Original');
+  await field.press('Enter');
+  await page.waitForFunction(() => searches.length === 1);
+  await page.evaluate(() => {
+    const { jobId, onEvent } = searches[0];
+    onEvent.onmessage({ type: 'done', jobId, status: 'error', error: 'Access denied',
+      scannedFiles: 0, matchedFiles: 0, skippedFiles: 0, skippedDirectories: 0 });
+  });
+  await page.locator('.file-search-error').getByText(/Access denied/).waitFor();
+  await page.getByRole('button', { name: 'Retry search' }).click();
+  await page.waitForFunction(() => searches.length === 2);
+  await page.evaluate(() => {
+    const { jobId, onEvent } = searches[1];
+    onEvent.onmessage({ type: 'done', jobId, status: 'completed', scannedFiles: 3,
+      matchedFiles: 0, skippedFiles: 2, skippedDirectories: 1 });
+  });
+  const status = page.locator('.file-search-status');
+  await status.filter({ hasText: /No matches/ }).waitFor();
+  assert.match(await status.innerText(), /Incomplete results/i);
+  await field.press('Enter');
+  await page.waitForFunction(() => searches.length === 3);
+  await page.getByRole('button', { name: 'Parent folder', exact: true }).click();
+  await page.waitForFunction(() => cancelled.includes(searches[2].jobId));
+  await page.evaluate(() => sendResults(2, '/work/a.md'));
+  await page.locator('.folder-root[title="/"]').waitFor();
+  assert.equal(await page.locator('.file-search-match').count(), 0);
+}));
+
+test('#82 Opens a formatted occurrence, distinguishes a hidden URL and selects its source range', () => withFileBrowser(async page => {
+  const field = await openFileSearch(page);
+  await page.evaluate(() => { files['/work/dest/c.md'] = '😀 **Praha** a [Praha](Praha.md)'; });
+  await field.fill('Praha');
+  await field.press('Enter');
+  await page.waitForFunction(() => searches.length === 1);
+  await page.evaluate(() => sendResults(0, '/work/dest/c.md'));
+  const results = page.locator('.file-search-match');
+  await results.nth(2).waitFor();
+  await field.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.locator('.status-path[title="/work/dest/c.md"]').waitFor();
+  await page.waitForFunction(() => window.getSelection()?.toString() === 'Praha' &&
+    window.getSelection().getRangeAt(0).intersectsNode(document.querySelector('.ProseMirror strong')));
+  await results.nth(2).click();
+  await page.getByRole('button', { name: 'Show in Markdown' }).click();
+  const source = page.getByRole('textbox', { name: 'Markdown source', exact: true });
+  await source.waitFor();
+  await page.waitForFunction(() => {
+    const input = document.activeElement;
+    return input instanceof HTMLTextAreaElement && input.selectionStart === input.value.lastIndexOf('Praha')
+      && input.selectionEnd === input.selectionStart + 5;
+  });
+  await source.press('Control+End');
+  await source.press('Enter');
+  await source.pressSequentially(' unsaved');
+  await results.first().click();
+  await page.waitForFunction(() => document.activeElement?.selectionStart === 5);
+  assert.match(await source.inputValue(), / unsaved$/);
+}));
+
 test("file browser navigates, renames, moves, creates folders and confirms deletion", () => withFileBrowser(async page => {
     assert.deepEqual(await page.evaluate(async () => {
       const { parentDirectory } = await import('/src/lib/utils.ts');
