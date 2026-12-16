@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import czechHelp from "../../docs/user-documentation.html?raw";
 import englishHelp from "../../docs/user-documentation.en.html?raw";
+import UpdateChecker from "./UpdateChecker";
 import license from "../../LICENSE?raw";
 
 export type HelpView = "help" | "about" | null;
@@ -72,6 +73,7 @@ export default function HelpDialog({ view, onClose, theme = "light" }: { view: H
         <dt>{cs ? "Repozitář a hlášení chyb" : "Repository and issue tracker"}</dt><dd>https://github.com/MartinDejmal/mdedit</dd>
       </dl>
       <p>{cs ? "Dokumenty zůstávají na vašem disku. Nápověda a Mermaid náhled jsou dostupné offline." : "Documents stay on your disk. Help and Mermaid previews are available offline."}</p>
+      <UpdateChecker cs={cs} />
       <details><summary>{cs ? "Úplný text licence" : "Full license text"}</summary><pre>{license}</pre></details>
     </div>}
   </dialog>;

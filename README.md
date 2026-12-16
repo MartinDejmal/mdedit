@@ -8,7 +8,7 @@ Aktuální verze je **1.4.0**; [poznámky k vydání](docs/releases/1.4.0.md) sh
 
 - [Česká uživatelská příručka](docs/user-documentation.html)
 - [English user guide](docs/user-documentation.en.html)
-- V aplikaci: **Help → Help** nebo **F1**, jazyk **Čeština / English**. Nápověda je přibalená a funguje offline. **Help → About** zobrazuje skutečnou verzi, autora, technologie a licenci.
+- V aplikaci: **Help → Help** nebo **F1**, jazyk **Čeština / English**. Nápověda je přibalená a funguje offline. **Help → About** zobrazuje skutečnou verzi, autora, technologie a licenci. Tlačítkem **Check for updates…** ručně ověříte dostupnost nové stabilní verze na GitHubu. Instalační balíček si vyberete na stránce vydání.
 - [Pravidla přispívání a aktualizací dokumentace](CONTRIBUTING.md), [instrukce pro agenty](AGENTS.md), [záznam kontrol dokumentace](docs/documentation-log.md)
 - [Analýza možného Total Commander WLX pluginu](docs/total-commander-viewer-plugin-analysis.md) je návrh, nikoli existující funkce.
 - Produktový web: [`www/index.html`](www/index.html) / [`www/en.html`](www/en.html). Jde o samostatný statický web, který není automaticky publikován buildem aplikace.

@@ -20,6 +20,8 @@ test("Help and About are bundled, bilingual, accessible and preserve the active 
       window.menus = new Map();
       window.events = [];
       window.destroyed = 0;
+      window.openedReleases = [];
+      window.failReleaseOpen = false;
       window.activateHelpMenu = (label, submenu = "Help") => {
         const help = [...menus.values()].findLast(menu => menu.kind === 'Submenu' && menu.options.text === submenu);
         const item = help.options.items.find(item => item.text === label);
@@ -45,16 +47,20 @@ test("Help and About are bundled, bilingual, accessible and preserve the active 
           if (['plugin:event|unlisten', 'plugin:window|set_title'].includes(command)) return;
           if (command === 'list_font_families') return ['Arial', 'Courier New'];
           if (command === 'get_launch_args') return [];
+          if (command === 'open_release_page') {
+            if (window.failReleaseOpen) throw new Error('Mock opener failed');
+            window.openedReleases.push(args.url); return;
+          }
           throw new Error('Unsupported mock: ' + command);
         },
       };
     });
-    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`);
     const externalRequests = [];
     await page.route(/^https?:\/\//, route => {
       if (route.request().url().startsWith(`http://127.0.0.1:${server.httpServer.address().port}/`)) return route.continue();
       externalRequests.push(route.request().url()); return route.abort();
     });
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`);
     await page.getByRole('button', { name: 'New document (Ctrl/Cmd+N)', exact: true }).click();
     await page.locator('.ProseMirror').evaluate(node => {
       node.editor.commands.setContent('<p>Keep this unsaved document with <code>inlineCode()</code>.</p><pre><code>blockCode();</code></pre>', true);
@@ -190,6 +196,93 @@ test("Help and About are bundled, bilingual, accessible and preserve the active 
     await modal.getByRole('button', { name: 'English', exact: true }).click();
     await modal.getByRole('heading', { name: 'About mdedit', exact: true }).waitFor();
     assert((await modal.locator('.about-content').innerText()).includes('GNU GPL v3'));
+    assert.deepEqual(externalRequests, [], 'startup, Help and About do not check for updates');
+    const api = 'https://api.github.com/repos/MartinDejmal/mdedit/releases/latest';
+    let apiRequests = 0;
+    let answer = { status: 200, json: { tag_name: version, draft: false, prerelease: false } };
+    let holdResponse;
+    const waitForHeldRequest = async () => {
+      const deadline = Date.now() + 5000;
+      while (!holdResponse && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
+      assert(holdResponse, 'release API request reached the mock');
+    };
+    await page.route(api, async route => {
+      apiRequests++;
+      if (answer.hold) await new Promise(resolve => { holdResponse = resolve; });
+      if (answer.abort) return route.abort('failed');
+      try { await route.fulfill({ status: answer.status, contentType: 'application/json', body: JSON.stringify(answer.json) }); }
+      catch { /* Closing About or a timeout may cancel a held request. */ }
+    });
+    const updates = modal.getByRole('region', { name: 'Application updates' });
+    const check = () => updates.getByRole('button').click();
+    const current = () => updates.getByText('No newer stable release is available.', { exact: true }).waitFor();
+    await check();
+    await current();
+    answer.json.tag_name = 'v'+version;
+    await check();
+    await current();
+    answer.json.tag_name = '0.0.0';
+    await check();
+    await current();
+    const [major] = version.split('.').map(Number);
+    const nextVersion = `${major + 1}.10.0`;
+    const releaseUrl = `https://github.com/MartinDejmal/mdedit/releases/tag/v${nextVersion}`;
+    answer.json = { tag_name: 'v'+nextVersion, draft: false, prerelease: false, body: '<script>bad()</script> New features', html_url: 'https://example.invalid/untrusted' };
+    answer.hold = true;
+    const beforeRequest = apiRequests;
+    await check();
+    await updates.getByText('Checking for updates…', { exact: true }).waitFor();
+    assert(await updates.getByRole('button').isDisabled());
+    await page.waitForFunction(() => document.querySelector('[aria-label="Application updates"]')?.getAttribute('aria-busy') === 'true');
+    await waitForHeldRequest();
+    assert.equal(apiRequests, beforeRequest + 1);
+    holdResponse(); answer.hold = false;
+    await updates.getByText(`A new version is available: ${version} → ${nextVersion}.`, { exact: true }).waitFor();
+    await updates.getByText('Release notes', { exact: true }).click();
+    assert.equal(await updates.locator('pre').innerText(), '<script>bad()</script> New features');
+    assert.equal(await updates.locator('script').count(), 0, 'release notes remain inert plain text');
+    const releaseLink = updates.getByRole('link', { name: 'Official release page', exact: true });
+    assert.equal(await releaseLink.getAttribute('href'), releaseUrl);
+    await releaseLink.click();
+    assert.deepEqual(await page.evaluate(() => openedReleases), [releaseUrl]);
+    await page.evaluate(() => { failReleaseOpen = true; });
+    await releaseLink.click();
+    await updates.getByRole('alert').filter({ hasText: /Could not open the link/ }).waitFor();
+    await page.evaluate(() => { failReleaseOpen = false; });
+    for (const invalid of [
+      { status: 403, json: { message: 'rate limited' } },
+      { status: 503, json: {} },
+      { status: 200, json: null },
+      { status: 200, json: { tag_name: '2.0.0-beta.1', draft: false, prerelease: true } },
+      { status: 200, json: { tag_name: 'invalid', draft: false, prerelease: false } },
+      { status: 200, json: { tag_name: '2.0.0', draft: true, prerelease: false } },
+      { abort: true },
+    ]) {
+      answer = invalid;
+      await check();
+      await updates.getByRole('alert').filter({ hasText: /Could not check for updates/ }).waitFor();
+      assert(await updates.getByRole('button', { name: 'Try again', exact: true }).isEnabled());
+    }
+    answer = { status: 200, json: { tag_name: 'v'+nextVersion, draft: false, prerelease: false } };
+    await check();
+    await releaseLink.waitFor();
+    await updates.getByText('Release notes', { exact: true }).click();
+    await updates.getByText('See the official release page below for release notes.', { exact: true }).waitFor();
+    // Use Playwright's browser clock to exercise the real 15-second abort path.
+    await page.clock.install();
+    holdResponse = null;
+    answer.hold = true;
+    await check();
+    await waitForHeldRequest();
+    await page.clock.fastForward(15_001);
+    await updates.getByRole('alert').filter({ hasText: /Could not check for updates/ }).waitFor();
+    holdResponse(); answer.hold = false;
+    await page.clock.resume();
+    answer = { status: 200, json: { tag_name: version, draft: false, prerelease: false } };
+    await check();
+    await current();
+    assert.equal(await page.locator('.ProseMirror').innerHTML(), before);
+    await page.unroute(api);
     await modal.getByText('Full license text', { exact: true }).click();
     assert((await modal.locator('pre').innerText()).includes('GNU GENERAL PUBLIC LICENSE'));
     await page.keyboard.press('Control+n');

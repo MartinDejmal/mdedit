@@ -225,10 +225,50 @@ async fn get_file_metadata(path: String) -> Result<FileMetadata, String> {
     })
 }
 
+#[tauri::command]
+fn open_release_page(url: String) -> Result<(), String> {
+    // Only the project's official, version-specific release pages may leave
+    // the webview. No shell is involved and API-provided URLs are never trusted.
+    let tag = url
+        .strip_prefix("https://github.com/MartinDejmal/mdedit/releases/tag/")
+        .ok_or("Unsupported release URL")?;
+    let version = tag.strip_prefix('v').unwrap_or(tag);
+    let parts: Vec<&str> = version.split('.').collect();
+    if parts.len() != 3 || parts.iter().any(|part| {
+        part.is_empty()
+            || !part.bytes().all(|byte| byte.is_ascii_digit())
+            || (part.len() > 1 && part.starts_with('0'))
+    }) {
+        return Err("Unsupported release version".into());
+    }
+    #[cfg(target_os = "windows")]
+    let mut command = {
+        use std::os::windows::process::CommandExt;
+        let mut command = std::process::Command::new("rundll32");
+        command.args(["url.dll,FileProtocolHandler", &url]);
+        command.creation_flags(0x08000000); // CREATE_NO_WINDOW
+        command
+    };
+    #[cfg(target_os = "macos")]
+    let mut command = {
+        let mut command = std::process::Command::new("open");
+        command.arg(&url);
+        command
+    };
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let mut command = {
+        let mut command = std::process::Command::new("xdg-open");
+        command.arg(&url);
+        command
+    };
+    command.spawn().map(|_| ()).map_err(|error| error.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
+            open_release_page,
             get_launch_args,
             list_font_families,
             open_file_dialog,

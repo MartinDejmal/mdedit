@@ -160,6 +160,9 @@ tr{break-inside:avoid}
 <li>Check Mermaid syntax and the selected language for diagram errors. Check image URLs and CORS for PDF image errors. Export requires an active document.</li>
 <li>The language switch affects Help and About only. Full editor localization is not currently implemented. Change appearance in Settings.</li>
 </ul><p>Include the version from Help → About, your operating system and reproduction steps in bug reports. Project: <code>https://github.com/MartinDejmal/mdedit</code>. The application is licensed under <strong>GNU GPL v3</strong> as provided in LICENSE; dependency licenses apply separately.</p>
+<h3>Checking for updates</h3>
+<p>Open <strong>Help → About</strong> and choose <strong>Check for updates…</strong>. Only this explicit action contacts the public GitHub release API; opening Help or starting the app does not check for updates. No telemetry is sent. The installed version is compared with the latest stable release, including tags with an initial <code>v</code>.</p>
+<p>The dialog shows progress, an up-to-date message, or the installed and available versions. Expand <strong>Release notes</strong> to read the release description as plain text. If no description is available, follow <strong>Official release page</strong>, which opens that exact release in your system browser. Choose the installer for your platform there. The app does not download or install updates automatically. If the check times out after 15 seconds, the network fails, GitHub limits requests, or the response is invalid, use <strong>Try again</strong>. Help remains available offline.</p>
 </section>
 <footer>Updated 23 November 2026. Check Help → About for your application version.</footer>
 </main>
