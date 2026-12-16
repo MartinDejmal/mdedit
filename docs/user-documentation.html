@@ -65,7 +65,7 @@ tr{break-inside:avoid}
 <p>Vedle <strong>Saved / Modified</strong> je velikost aktuálního Markdownu v <strong>bajtech UTF-8 (B)</strong>, včetně neuložených změn. Jde o obsah připravený k uložení, nikoli velikost původního souboru na disku: normalizace Markdownu může tyto hodnoty odlišit. Ve WYSIWYG má prázdný Markdown při uložení jeden koncový LF, tedy 1 B; prázdný zdroj lze uložit i jako 0 B. Údaje se aktualizují při psaní, Undo/Redo a přepnutí souboru; pohyb kurzoru soubor nemění.</p>
 
 <p><strong>Help → Help</strong> nebo <strong>F1</strong> otevře tuto offline nápovědu. Přepínač <strong>Čeština / English</strong> mění jazyk nápovědy a About, nikoli celé rozhraní editoru. Zavřete ji tlačítkem Close/Zavřít nebo Escape. Otevřený dokument se tím nemění. Po dobu dialogu jsou nativní nabídky File/Edit/View dočasně vypnuté; pro práci s dokumentem nápovědu nejprve zavřete. Zavření hlavního okna nápovědu skryje a případné neuložené změny dál chrání potvrzovací dialog.</p>
-<p><strong>Zoom:</strong> v rozbalovacím seznamu lišty vyberte 50–200 %, nebo nad editační plochou použijte <strong>Ctrl + kolečko</strong> (nahoru zvětší, dolů zmenší). Pro zoom se používá Ctrl také na macOS. Nevejde-li se seznam na lištu, je pod ».</p>
+<p><strong>Zoom:</strong> klikněte na tlačítko s aktuálním měřítkem na liště a vyberte 50–200 %. Také můžete nad editační plochou použít <strong>Ctrl + kolečko</strong> (nahoru zvětší, dolů zmenší). Pro zoom se používá Ctrl také na macOS. Nevejde-li se tlačítko na lištu, je pod ».</p>
 <p>Zoom mění pouze zobrazení editoru, nikoli lištu, Files či Outline, obsah Markdownu, stav Saved/Modified, historii Undo ani HTML/PDF export. Zachová se při přepínání i vytváření dokumentů v rámci běhu aplikace; při novém spuštění je vždy 100 %. Neukládá se do nastavení ani do souboru.</p>
 <h3 id="appearance">Vzhled a Settings</h3>
 <p>Otevřete <strong>View → Settings…</strong> (v browserovém náhledu tlačítko Settings na liště). Appearance nabízí <strong>System</strong> (výchozí), <strong>Light</strong> a <strong>Dark</strong>. System ihned sleduje změny systému. OK uloží vzhled i oba fonty mezi spuštěními, Cancel/Escape změny zahodí. Vzhled mění aplikaci a offline nápovědu, nikoli obsah dokumentu nebo exporty.</p>
@@ -91,8 +91,8 @@ tr{break-inside:avoid}
 <ul><li><strong>File → Open…</strong> otevře <code>.md</code>, <code>.markdown</code> nebo <code>.txt</code>. Soubor lze také předat aplikaci jako argument při spuštění, přes „Otevřít v“ nebo přetáhnout z operačního systému na okno aplikace.</li>
 <li><strong>File → New</strong>: při otevřeném Files a vybrané složce se rovnou vytvoří prázdný soubor <code>Untitled.md</code>. Pokud jméno existuje, použije se <code>Untitled 2.md</code> atd. Soubor se otevře jako Saved. Bez vybrané složky nebo při skrytém filebrowseru vznikne pouze nepojmenovaný dokument v editoru.</li>
 <li><strong>Save</strong> uloží současný dokument. U nepojmenovaného dokumentu nejprve vybere cestu; <strong>Save As…</strong> vybere novou cestu vždy. Aplikace neukládá automaticky každý stisk klávesy.</li>
-<li><strong>Recent Files</strong> nabízí poslední soubory. Při spuštění se bez předaného souboru aplikace pokusí obnovit poslední otevřený dokument.</li>
-<li>Každý otevřený dokument má vlastní kartu. <strong>File → New</strong>, Open, Recent Files a přetažení souboru vytvoří kartu; již otevřený soubor se přepne na svou existující kartu. Obsah, pozice, režim Markdown zdroje a Undo/Redo historie se mezi kartami zachovají. Karty lze přepnout kliknutím nebo zavřít křížkem. Po zavření aktivní karty se vybere sousední; po zavření poslední se zobrazí úvodní obrazovka.</li>
+<li><strong>File → Open Recent</strong> nabízí poslední soubory. Při spuštění se bez předaného souboru aplikace pokusí obnovit poslední otevřený dokument.</li>
+<li>Každý otevřený dokument má vlastní kartu. <strong>File → New</strong>, Open, Open Recent a přetažení souboru vytvoří kartu; již otevřený soubor se přepne na svou existující kartu. Obsah, pozice, režim Markdown zdroje a Undo/Redo historie se mezi kartami zachovají. Karty lze přepnout kliknutím nebo zavřít křížkem. Po zavření aktivní karty se vybere sousední; po zavření poslední se zobrazí úvodní obrazovka.</li>
 <li><strong>Reload from disk</strong> načte aktuální soubor znovu. Když soubor změní jiná aplikace, zobrazí se doporučení reloadu; neuložený text se nepřepisuje automaticky.</li>
 </ul><p class="note"><strong>Modified</strong> znamená změny proti uloženému stavu. Pouhé otevření nebo převod Markdownu do editoru není uživatelská úprava. Undo může vrátit stav na Saved. Každá karta má vlastní historii Undo/Redo.</p>
 </section>
@@ -126,7 +126,7 @@ tr{break-inside:avoid}
 </ul></section>
 
 <section id="code"><h2>Kód a Mermaid</h2>
-<p>Zapněte <strong>Code block</strong> a v poli Code vyberte jazyk. Podporované volby zahrnují plaintext, Mermaid, JavaScript, TypeScript, JSON, HTML, CSS, Bash, SQL, YAML a Markdown.</p>
+<p>Zapněte <strong>Code block</strong> a šipkou vedle tlačítka otevřete nabídku jazyků. Escape nabídku zavře bez změny. Podporované volby zahrnují plaintext, Mermaid, JavaScript, TypeScript, JSON, HTML, CSS, Bash, SQL, YAML a Markdown.</p>
 <p>Pro diagram zvolte <strong>mermaid</strong>. Náhled pod zdrojovým kódem se průběžně aktualizuje; při chybné syntaxi ukáže chybu. Mermaid je přibalený a nevyžaduje CDN. Například zdroj <code>flowchart LR</code> a na dalším řádku <code>A[Začátek] --&gt; B[Konec]</code> vytvoří jednoduchý diagram.</p>
 </section>
 

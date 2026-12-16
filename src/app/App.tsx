@@ -75,8 +75,6 @@ function AppContent() {
         onZoomChange={selectZoom}
         onNew={() => void handleNew()}
         onOpen={() => void handleOpen()}
-        onOpenRecent={(path) => void handleOpenRecent(path)}
-        recentFiles={recentFiles}
         onReload={() => void handleReload()}
         onSave={() => void handleSave()}
         onSaveAs={() => void handleSaveAs()}

@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { EDITOR_ZOOM_LEVELS } from "../features/editor/useEditorZoom";
 /**
  * Toolbar component.
@@ -31,9 +32,9 @@ import {
 
 import { SUPPORTED_CODE_BLOCK_LANGUAGES } from "../features/editor/codeBlockSyntax";
 import { cycleHeading, insertDefaultTable, insertTaskList } from "../features/editor/editorCommands";
-import { basename } from "../lib/utils";
 import IconButton from "./IconButton";
 import OverflowToolbar from "./OverflowToolbar";
+import ToolbarMenu from "./ToolbarMenu";
 
 const ICON_SIZE = 18;
 
@@ -51,8 +52,6 @@ interface ToolbarProps {
   onZoomChange: (value: number) => void;
   onNew: () => void;
   onOpen: () => void;
-  onOpenRecent: (path: string) => void;
-  recentFiles: string[];
   onReload: () => void;
   onSave: () => void;
   onSaveAs: () => void;
@@ -81,8 +80,6 @@ export default function Toolbar({
   onZoomChange,
   onNew,
   onOpen,
-  onOpenRecent,
-  recentFiles,
   onReload,
   onSave,
   onSaveAs,
@@ -102,6 +99,7 @@ export default function Toolbar({
   onToggleOutline,
   onShowSettings,
 }: ToolbarProps) {
+  const codeSelection = useRef<{ editor: Editor; doc: Editor["state"]["doc"]; selection: Editor["state"]["selection"] } | null>(null);
   const isCodeBlockActive = Boolean(activeCodeBlockLanguage);
   const languageLabel = activeCodeBlockLanguage ?? "plaintext";
 
@@ -124,24 +122,6 @@ export default function Toolbar({
           title="Open Markdown file (Ctrl/Cmd+O)"
           icon={<FolderOpen size={ICON_SIZE} strokeWidth={1.9} />}
         />
-        <select
-          className="toolbar-recent-select"
-          value=""
-          onChange={(event) => {
-            const path = event.target.value;
-            if (!path) return;
-            onOpenRecent(path);
-            event.currentTarget.value = "";
-          }}
-          title="Recent files"
-        >
-          <option value="">Recent Files…</option>
-          {recentFiles.map((path) => (
-            <option key={path} value={path}>
-              {basename(path)}
-            </option>
-          ))}
-        </select>
         <IconButton
           onClick={onReload}
           disabled={!canReload}
@@ -242,33 +222,25 @@ export default function Toolbar({
           icon={<ListOrdered size={ICON_SIZE} strokeWidth={1.9} />}
         />
 
-        <IconButton
-          onClick={onToggleCodeBlock}
-          active={Boolean(editor?.isActive("codeBlock"))}
-          disabled={!editor}
-          title="Code block"
-          icon={<Code size={ICON_SIZE} strokeWidth={1.9} />}
-        />
-
-        <label className={`code-language-control ${isCodeBlockActive ? "active" : ""}`}>
-          <span>Code:</span>
-          <select
-            value={languageLabel}
-            onChange={(event) => onSetCodeBlockLanguage(event.target.value)}
-            disabled={!editor || !isCodeBlockActive}
-            title={
-              isCodeBlockActive
-                ? "Set active code block language"
-                : "Place caret inside a code block to change language"
-            }
-          >
-            {SUPPORTED_CODE_BLOCK_LANGUAGES.map((language) => (
-              <option key={language} value={language}>
-                {language}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="toolbar-code-split">
+          <IconButton
+            onClick={onToggleCodeBlock}
+            active={Boolean(editor?.isActive("codeBlock"))}
+            disabled={!editor}
+            title="Code block"
+            icon={<Code size={ICON_SIZE} strokeWidth={1.9} />}
+          />
+          <ToolbarMenu label="Code block language" value={languageLabel} disabled={!editor || !isCodeBlockActive}
+            options={SUPPORTED_CODE_BLOCK_LANGUAGES.map(language => ({ value: language, label: language }))}
+            focusAfterSelect={false}
+            onOpen={() => { codeSelection.current = editor ? { editor, doc: editor.state.doc, selection: editor.state.selection } : null; }}
+            onSelect={language => {
+              const saved = codeSelection.current;
+              if (!saved || saved.editor !== editor || editor?.isDestroyed || editor?.state.doc !== saved.doc) return;
+              editor.commands.setTextSelection({ from: saved.selection.from, to: saved.selection.to });
+              onSetCodeBlockLanguage(language);
+            }} />
+        </div>
       </div>
 
       <div className="toolbar-divider" aria-hidden />
@@ -332,12 +304,11 @@ export default function Toolbar({
       </div>
       <div className="toolbar-divider" aria-hidden />
       <div className="toolbar-group" aria-label="Editor zoom">
-        <label className="zoom-control">
-          <span>Zoom:</span>
-          <select aria-label="Editor zoom" title="Editor zoom (Ctrl + mouse wheel)" value={zoom} onChange={event => onZoomChange(Number(event.target.value))}>
-            {EDITOR_ZOOM_LEVELS.map(level => <option key={level} value={level}>{level}%</option>)}
-          </select>
-        </label>
+        <ToolbarMenu label="Editor zoom" value={String(zoom)} className="zoom-control"
+          options={EDITOR_ZOOM_LEVELS.map(level => ({ value: String(level), label: `${level} %` }))}
+          onSelect={value => onZoomChange(Number(value))}>
+          <span>{zoom} %</span>
+        </ToolbarMenu>
       </div>
     </OverflowToolbar>
   );

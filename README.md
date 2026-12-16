@@ -17,19 +17,19 @@ The English user guide is bundled in the application alongside Czech help. Contr
 
 ## Současné funkce
 
-- Otevření `.md`, `.markdown`, `.txt`, drag-and-drop z OS, argument při spuštění a Recent Files s obnovou posledního dokumentu.
-- Více otevřených dokumentů v kartách s vlastním obsahem, polohou, režimem zdroje, Undo/Redo historií a stavem uložení. New, Open, Recent a drag-and-drop otevírají nové karty; soubor otevřený v jiné kartě na ni přepne.
+- Otevření `.md`, `.markdown`, `.txt`, drag-and-drop z OS, argument při spuštění a File → Open Recent s obnovou posledního dokumentu.
+- Více otevřených dokumentů v kartách s vlastním obsahem, polohou, režimem zdroje, Undo/Redo historií a stavem uložení. New, Open, Open Recent a drag-and-drop otevírají nové karty; soubor otevřený v jiné kartě na ni přepne.
 - New vytvoří při otevřeném filebrowseru prázdný `Untitled.md` ve vybrané složce; kolize řeší číslováním. Jinak vznikne nepojmenovaný dokument. Save a Save As jsou explicitní, nikoli průběžný autosave.
 - Filebrowser zobrazuje složky (včetně názvů `notes.md` a `.md`) a `.md` soubory; při otevření se nastaví podle aktivního souboru. Ve výchozím stavu klik otevírá novou kartu a Shift-klik nahrazuje aktivní kartu; volba je v Settings. Přejmenování přes F2, kontextové menu, přesun tažením a trvalé smazání s potvrzením zůstávají dostupné. Existující cíle se nepřepisují.
 - Přesun a přejmenování zachovávají neuložený text otevřeného souboru a aktualizují cestu pro Save. Operace s celými složkami nad rámec vytvoření/navigace nejsou implementované.
 - Přes View → Settings… → Pinned folders lze přidat zástupce složek nad strom v panelu Files. Po restartu zůstávají připnuté.
 - Samostatný Outline za filebrowserem s navigací podle nadpisů a zapamatovanou šířkou.
 - Settings sdružuje vzhled System/Light/Dark a fonty; volby se pamatují mezi spuštěními.
-- Zoom editoru 50–200 % z lišty nebo Ctrl + kolečkem nad editorem. Je pouze zobrazovací, nemění dokument ani exporty; mezi soubory se zachová a po novém spuštění začne na 100 %.
+- Zoom editoru 50–200 % přes tlačítko s aktuálním měřítkem nebo Ctrl + kolečkem nad editorem. Je pouze zobrazovací, nemění dokument ani exporty; mezi soubory se zachová a po novém spuštění začne na 100 %.
 - [View → Settings…](docs/user-documentation.html#fonts) nabízí vyhledávání nainstalovaných fontů a samostatnou volbu pro nadpisy/běžný text a inline/blokový kód, živý náhled, návrat k výchozím písmům a uložení obou voleb mezi spuštěními. OK použije volby pro všechny dokumenty, Cancel/Escape je zahodí. Nastavení nemění Markdown, stav uložení ani HTML/PDF exporty; při nedostupném seznamu lze zadat název rodiny ručně.
 - Přepínání WYSIWYG / editovatelného Markdown zdroje přes lištu a View; Save, export, statistiky a hledání pracují s aktivním režimem. Samotné přepnutí nemění soubor; historie se při přepnutí režimu obnoví.
 - Find/Replace (Ctrl/Cmd+F / Ctrl/Cmd+H), regulární výrazy, zvýraznění, náhrada všech shod jedním krokem Undo.
-- Undo/Redo v liště, cyklus H1/H2/H3, převod vybrané položky seznamu na nadpis, Tab/Shift+Tab pro nejbližší položku seznamu, úkoly, odkazy, obrázky URL a kód.
+- Undo/Redo v liště, cyklus H1/H2/H3, převod vybrané položky seznamu na nadpis, Tab/Shift+Tab pro nejbližší položku seznamu, úkoly, odkazy, obrázky URL a kód. Jazyk bloku kódu se vybírá šipkou vedle tlačítka Code block.
 - Tabulka bez výběru 3×3; s výběrem odpovídá počtu řádků, podporuje TSV a běžné Markdown tabulky a zachovává inline formátování.
 - Mermaid náhled a PDF diagramy fungují offline. HTML export zůstává samostatným dokumentem se styly a CDN pro jeho Mermaid náhled; pro tento náhled potřebuje internet.
 - PDF obsahuje označitelný text, lokální fonty s diakritikou, tabulky, seznamy, checkboxy, obrázky a zvýraznění kódu. Vzdálené obrázky pro PDF vyžadují dostupnost a CORS.

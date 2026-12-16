@@ -83,7 +83,8 @@ test('status statistics follow content, Unicode, cursor, save, undo and file swi
     assert.equal(await page.locator('.status-dirty').innerText(), 'Saved');
     assert.equal(await page.evaluate(() => writes.length), 0);
     // Narrow windows and zoom must not change logical counts or overflow the status bar.
-    await page.getByRole('combobox', { name: 'Editor zoom', exact: true }).selectOption('150');
+    await page.getByRole('button', { name: 'Editor zoom', exact: true }).click();
+    await page.getByRole('menuitemradio', { name: '150 %', exact: true }).click();
     await page.setViewportSize({ width: 380, height: 900 });
     await expectCounts(2, 4, Array.from(text).length);
     assert(await page.locator('.status-bar').evaluate(node => node.scrollWidth <= node.clientWidth));

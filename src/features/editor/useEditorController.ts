@@ -772,12 +772,14 @@ export function useEditorController(): EditorController {
     const installMenu = async () => {
       try {
         const recentMenu = await Submenu.new({
-          text: "Recent Files",
+          id: "file-open-recent",
+          text: "Open Recent",
           items:
             persistedState.recentFiles.length > 0
               ? persistedState.recentFiles.map((path, index) => ({
                   id: `recent-${index}`,
-                  text: basename(path),
+                  text: persistedState.recentFiles.filter(other => basename(other).toLocaleLowerCase() === basename(path).toLocaleLowerCase()).length > 1
+                    ? `${basename(path)} — ${path}` : basename(path),
                   action: () => {
                     void handleOpenRecent(path);
                   },

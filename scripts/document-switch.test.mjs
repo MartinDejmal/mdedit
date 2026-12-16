@@ -77,7 +77,8 @@ test("file browser prompts only for real edits and resets the viewport after swi
       assert.equal(await viewport.evaluate(node => node.scrollTop), 0, 'newly opened files start at the top');
     };
     for (const zoom of ['100', '150']) {
-      await page.getByRole('combobox', { name: 'Editor zoom', exact: true }).selectOption(zoom);
+      await page.getByRole('button', { name: 'Editor zoom', exact: true }).click();
+      await page.getByRole('menuitemradio', { name: zoom + ' %', exact: true }).click();
       await open('long-a.md');
       await scrollDown();
       await open('long-b.md');
@@ -85,7 +86,7 @@ test("file browser prompts only for real edits and resets the viewport after swi
       await scrollDown();
       await open('long-a.md');
       await assertAtStart();
-      assert.equal(await page.getByRole('combobox', { name: 'Editor zoom', exact: true }).inputValue(), zoom);
+      assert.equal(await page.getByRole('button', { name: 'Editor zoom', exact: true }).getAttribute('data-zoom'), zoom);
       await open('text.md');
     }
     // Cancelling a switch must preserve the current document and viewport.

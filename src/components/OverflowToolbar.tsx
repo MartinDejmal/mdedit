@@ -60,7 +60,7 @@ export default function OverflowToolbar({ children }: { children: ReactNode }) {
     if (!open) return;
     popupRef.current?.querySelector<HTMLElement>("button:not(:disabled), select:not(:disabled)")?.focus();
     const outside = (event: PointerEvent) => {
-      if (!popupRef.current?.contains(event.target as Node) && !buttonRef.current?.contains(event.target as Node)) setOpen(false);
+      if (!(event.target as Element).closest("[data-toolbar-popup]") && !popupRef.current?.contains(event.target as Node) && !buttonRef.current?.contains(event.target as Node)) setOpen(false);
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
@@ -69,9 +69,12 @@ export default function OverflowToolbar({ children }: { children: ReactNode }) {
       setOpen(false);
       buttonRef.current?.focus();
     };
+    const action = () => setOpen(false);
+    rootRef.current?.addEventListener("toolbar-action", action);
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
     return () => {
+      rootRef.current?.removeEventListener("toolbar-action", action);
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", escape);
     };
@@ -100,7 +103,7 @@ export default function OverflowToolbar({ children }: { children: ReactNode }) {
         role="dialog"
         aria-label="More editor tools"
         onClick={(event) => {
-          if ((event.target as Element).closest("button:not(:disabled)")) setOpen(false);
+          if ((event.target as Element).closest('button:not(:disabled):not([aria-haspopup="menu"])') && !(event.target as Element).closest("[data-toolbar-popup]")) setOpen(false);
         }}
         onChange={() => setOpen(false)}
       >

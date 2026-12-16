@@ -65,7 +65,7 @@ tr{break-inside:avoid}
 <p>Next to <strong>Saved / Modified</strong>, the size in <strong>UTF-8 bytes (B)</strong> represents the current Markdown, including unsaved edits. It measures the content ready to save rather than the original disk file: Markdown normalization may make those sizes differ. In WYSIWYG, empty Markdown is saved with one trailing LF, or 1 B; empty source can also be saved as 0 B. Values update on typing, Undo/Redo and file switches; moving the cursor does not modify the file.</p>
 
 <p><strong>Help → Help</strong> or <strong>F1</strong> opens this offline guide. <strong>Čeština / English</strong> switches the language of Help and About, not the entire editor interface. Use Close/Zavřít or Escape to dismiss it. Your document remains unchanged. Native File/Edit/View menus are temporarily disabled while this dialog is open; close help to resume editing. Closing the main window dismisses help and still protects unsaved changes with a confirmation dialog.</p>
-<p><strong>Zoom:</strong> choose 50–200% in the toolbar selector, or use <strong>Ctrl + mouse wheel</strong> over the editor (up zooms in, down zooms out). Zoom uses Control on macOS too. If the selector does not fit on the toolbar, find it under ».</p>
+<p><strong>Zoom:</strong> click the current percentage on the toolbar and choose 50–200%, or use <strong>Ctrl + mouse wheel</strong> over the editor (up zooms in, down zooms out). Zoom uses Control on macOS too. If the button does not fit on the toolbar, find it under ».</p>
 <p>Zoom changes only the editor view, not the toolbar, Files or Outline, Markdown content, Saved/Modified state, Undo history or HTML/PDF exports. It survives switching and creating documents for the current application session, and always starts at 100% in a new session. It is never stored in settings or document files.</p>
 <h3 id="appearance">Appearance and Settings</h3>
 <p>Open <strong>View → Settings…</strong> (or the Settings toolbar button in browser preview). Appearance offers <strong>System</strong> (default), <strong>Light</strong> and <strong>Dark</strong>. System follows OS changes immediately. OK saves appearance and both fonts across restarts; Cancel/Escape discards changes. Appearance affects the application and offline Help, not document contents or exports.</p>
@@ -91,8 +91,8 @@ tr{break-inside:avoid}
 <ul><li><strong>File → Open…</strong> opens <code>.md</code>, <code>.markdown</code> and <code>.txt</code> files. You can also pass a file path at launch, use your OS “Open with” action, or drag a file from the OS onto the application window.</li>
 <li><strong>File → New</strong>: with Files visible and a folder selected, creates an empty <code>Untitled.md</code> on disk immediately. If the name exists, it uses <code>Untitled 2.md</code>, and so on. The new file opens as Saved. Without a selected folder, or with Files hidden, New creates an untitled document only in the editor.</li>
 <li><strong>Save</strong> saves the current document, asking for a path when it is untitled. <strong>Save As…</strong> always asks for a new path. The app does not automatically save every keystroke.</li>
-<li><strong>Recent Files</strong> lists recently opened files. When launched without a file argument, the app attempts to reopen the last document.</li>
-<li>Each open document has its own tab. <strong>File → New</strong>, Open, Recent Files and dropped files create tabs; a file that is already open activates its existing tab. Content, position, Markdown source mode and Undo/Redo history are preserved per tab. Click a tab to switch or its × button to close it. Closing the active tab selects its neighbor; closing the last tab returns to the start screen.</li>
+<li><strong>File → Open Recent</strong> lists recently opened files. When launched without a file argument, the app attempts to reopen the last document.</li>
+<li>Each open document has its own tab. <strong>File → New</strong>, Open, Open Recent and dropped files create tabs; a file that is already open activates its existing tab. Content, position, Markdown source mode and Undo/Redo history are preserved per tab. Click a tab to switch or its × button to close it. Closing the active tab selects its neighbor; closing the last tab returns to the start screen.</li>
 <li><strong>Reload from disk</strong> reads the current file again. Changes made by another application produce a reload warning; unsaved text is not overwritten automatically.</li>
 </ul><p class="note"><strong>Modified</strong> means changes relative to the saved baseline. Merely opening or normalizing Markdown is not a user edit. Undo can return the document to Saved. Each tab has its own Undo/Redo history.</p>
 </section>
@@ -126,7 +126,7 @@ tr{break-inside:avoid}
 </ul></section>
 
 <section id="code"><h2>Code and Mermaid</h2>
-<p>Enable <strong>Code block</strong> and choose a language in the Code selector. Options include plaintext, Mermaid, JavaScript, TypeScript, JSON, HTML, CSS, Bash, SQL, YAML and Markdown.</p>
+<p>Enable <strong>Code block</strong> and click the arrow beside it to choose a language. Press Escape to close the menu without changing the language. Options include plaintext, Mermaid, JavaScript, TypeScript, JSON, HTML, CSS, Bash, SQL, YAML and Markdown.</p>
 <p>Choose <strong>mermaid</strong> for diagrams. The preview below the source updates as you edit and displays an error for invalid syntax. Mermaid is bundled and needs no CDN. For example, <code>flowchart LR</code> followed on the next line by <code>A[Start] --&gt; B[End]</code> creates a simple diagram.</p>
 </section>
 
