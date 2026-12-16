@@ -10,7 +10,7 @@ import { CheckMenuItem, Menu, PredefinedMenuItem, Submenu } from "@tauri-apps/ap
 
 import { createEditorExtensions } from "./editorSchema";
 
-import { parentDirectory, basename } from "../../lib/utils";
+import { parentDirectory, basename, remapPathBranch, isPathInBranch } from "../../lib/utils";
 import { saveAppState, normalizePinnedFolders, pinnedFolderKey, type AppSettings } from "../../services/appStateService";
 import * as bridge from "../../services/tauriBridge";
 import { useAppUx } from "../ux/useAppUx";
@@ -94,6 +94,8 @@ export interface EditorController {
   appearanceSettings: AppSettings;
   applySettings: (fonts: AppSettings) => boolean;
   togglePinnedFolder: (path: string) => boolean;
+  fileBrowserWidth: number;
+  handleFileBrowserWidthChange: (width: number) => void;
   closeDialog: () => void;
   browserLocation: { path: string; version: number } | null;
   browserOperations: BrowserFileOperations;
@@ -371,6 +373,26 @@ export function useEditorController(): EditorController {
     return true;
   }, [activateTab, captureTab, requestSaveChanges]);
 
+  const beforeRenameFolder = useCallback((path: string, target: string) => {
+    const destinationOpen = tabsRef.current.some(tab => tab.path
+      && !isPathInBranch(tab.path, path) && isPathInBranch(tab.path, target));
+    if (destinationOpen) throw new Error("Close documents already open under the destination folder before renaming.");
+    if (activeTabId.current) captureTab(activeTabId.current);
+  }, [captureTab]);
+  const onFolderRenamed = useCallback((oldPath: string, newPath: string) => {
+    const remap = (path: string) => remapPathBranch(path, oldPath, newPath);
+    for (const [id, snapshot] of tabSnapshots.current) {
+      const path = snapshot.document.currentFilePath;
+      if (!path || remap(path) === path) continue;
+      const next = remap(path);
+      tabSnapshots.current.set(id, { ...snapshot, document: { ...snapshot.document, currentFilePath: next,
+        activeDocument: { ...snapshot.document.activeDocument, path: next, name: basename(next), lastKnownPath: next } } });
+    }
+    publishTabs(tabsRef.current.map(tab => tab.path && remap(tab.path) !== tab.path
+      ? { ...tab, path: remap(tab.path), name: basename(remap(tab.path)) } : tab));
+    setSelectedBrowserFolder(path => path ? remap(path) : path);
+  }, [publishTabs]);
+
   const onDeletedPath = useCallback((path: string) => {
     const deleted = tabsRef.current.find(tab => tab.path && normalizedPath(tab.path) === normalizedPath(path));
     if (!deleted) return;
@@ -406,6 +428,8 @@ export function useEditorController(): EditorController {
       notify,
       onStateChanged: setPersistedState,
       onPathChanged,
+      beforeRenameFolder,
+      onFolderRenamed,
       beforeDeletePath,
       onDeletedPath,
       isPathOpen,
@@ -422,7 +446,7 @@ export function useEditorController(): EditorController {
         return false;
       },
     }),
-    [confirmDiscardUnsavedChanges, editor, notify, setEditorHtml, source.modeRef, onPathChanged, beforeDeletePath, onDeletedPath, isPathOpen, beginTabOpen, finishTabOpen, activateTab]
+    [confirmDiscardUnsavedChanges, editor, notify, setEditorHtml, source.modeRef, onPathChanged, beforeRenameFolder, onFolderRenamed, beforeDeletePath, onDeletedPath, isPathOpen, beginTabOpen, finishTabOpen, activateTab]
   );
   actionContextRef.current = actionContext;
 
@@ -675,6 +699,13 @@ export function useEditorController(): EditorController {
       };
       saveAppState(nextState);
       return nextState;
+    });
+  }, []);
+  const handleFileBrowserWidthChange = useCallback((width: number) => {
+    setPersistedState(current => {
+      const next = { ...current, ui: { ...current.ui, fileBrowserWidth: Math.max(170, Math.min(600, width)) } };
+      try { saveAppState(next); } catch { /* Keep the width usable for this session. */ }
+      return next;
     });
   }, []);
 
@@ -1061,6 +1092,8 @@ export function useEditorController(): EditorController {
       appearanceSettings: persistedState.settings,
       applySettings,
       togglePinnedFolder,
+      fileBrowserWidth: persistedState.ui.fileBrowserWidth,
+      handleFileBrowserWidthChange,
       activeDialog,
       showSettings,
       closeDialog,
@@ -1105,6 +1138,8 @@ export function useEditorController(): EditorController {
       persistedState.settings,
       applySettings,
       togglePinnedFolder,
+      persistedState.ui.fileBrowserWidth,
+      handleFileBrowserWidthChange,
       activeDialog,
       showSettings,
       closeDialog,

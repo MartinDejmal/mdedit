@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, FileText, Folder, FolderOpen, RefreshCw, ArrowUp, FolderPlus } from "lucide-react";
 import * as bridge from "../services/tauriBridge";
 import { pinnedFolderKey } from "../services/appStateService";
-import { basename, parentDirectory } from "../lib/utils";
+import { basename, parentDirectory, remapPathBranch } from "../lib/utils";
 import type { DirectoryEntry } from "../types";
 import "./pinnedFolders.css";
 
@@ -11,6 +11,9 @@ interface FolderSidebarProps {
   visible: boolean;
   pinnedFolders: string[];
   onTogglePinnedFolder: (path: string) => boolean;
+  width: number;
+  onWidthChange: (width: number) => void;
+  outlineWidth: number;
   location: { path: string; version: number } | null;
   operations: BrowserFileOperations;
   selectedFolder: string | null;
@@ -26,7 +29,25 @@ interface FolderState {
   error?: string;
 }
 
-export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFolder, location, operations, selectedFolder, onSelectFolder, folderRefresh, currentFilePath, onOpenFile }: FolderSidebarProps) {
+export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFolder, width, onWidthChange, outlineWidth, location, operations, selectedFolder, onSelectFolder, folderRefresh, currentFilePath, onOpenFile }: FolderSidebarProps) {
+  const sidebarRef = useRef<HTMLElement>(null);
+  const resizePointer = useRef<number | null>(null);
+  const [maxWidth, setMaxWidth] = useState(600);
+  useEffect(() => {
+    const measure = () => {
+      const workspace = sidebarRef.current?.parentElement;
+      const outline = workspace?.querySelector(".outline-sidebar")?.getBoundingClientRect().width ?? 0;
+      setMaxWidth(Math.max(170, Math.min(600, (workspace?.clientWidth ?? innerWidth) - outline - 280)));
+    };
+    const observer = new ResizeObserver(measure);
+    if (sidebarRef.current?.parentElement) observer.observe(sidebarRef.current.parentElement);
+    const outline = sidebarRef.current?.parentElement?.querySelector(".outline-sidebar");
+    if (outline) observer.observe(outline);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
+  }, [visible, outlineWidth]);
+  const displayedWidth = Math.max(170, Math.min(maxWidth, width));
   const [root, setRoot] = useState<string | null>(null);
   const [folders, setFolders] = useState<Record<string, FolderState>>({});
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -57,7 +78,8 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
     }
   };
 
-  const navigate = async (path: string) => {
+  const navigate = async (path: string, allowBusy = false) => {
+    if (busy.current && !allowBusy) return;
     const request = ++navigationRequest.current;
     setNavigating(true);
     setMenu(null);
@@ -79,8 +101,13 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
     }
   };
 
-  useEffect(() => { if (location) void navigate(location.path); }, [location]);
-  useEffect(() => { setSelectedRow(currentFilePath); }, [currentFilePath]);
+  const consumedLocation = useRef<typeof location>(null);
+  useEffect(() => {
+    if (!location || consumedLocation.current === location || busy.current) return;
+    consumedLocation.current = location;
+    void navigate(location.path);
+  }, [location, switching, choosing]);
+  useEffect(() => { if (!busy.current) setSelectedRow(currentFilePath); }, [currentFilePath]);
 
   const reload = async () => {
     if (!root) return;
@@ -92,6 +119,8 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
   const operate = async (action: () => Promise<string | undefined>, kind: "file" | "folder" | "delete") => {
     if (busy.current) return;
     busy.current = true;
+    navigationRequest.current++;
+    setNavigating(false);
     setSwitching(true);
     setMenu(null);
     try {
@@ -112,6 +141,29 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
     } finally { busy.current = false; setSwitching(false); }
   };
   const rename = (path: string) => operate(() => operations.renameFile(path), "file");
+  const renameFolder = async (path: string) => {
+    if (busy.current) return;
+    busy.current = true;
+    navigationRequest.current++;
+    setNavigating(false);
+    setSwitching(true);
+    setMenu(null);
+    try {
+      const next = await operations.renameFolder(path);
+      if (!next) return;
+      const remap = (value: string) => remapPathBranch(value, path, next);
+      generation.current++;
+      setRoot(value => value ? remap(value) : value);
+      setSelectedRow(value => value ? remap(value) : value);
+      setExpanded(values => new Set([...values].map(remap)));
+      setFolders(values => Object.fromEntries(Object.entries(values).map(([key, value]) => [remap(key), {
+        ...value, loading: false, entries: value.entries?.map(entry => ({ ...entry, path: remap(entry.path),
+          name: entry.path === path ? basename(next) : entry.name }))
+      }])));
+      // Reload the visible branch after invalidating pre-rename reads.
+      await Promise.all([...new Set([...(root ? [remap(root)] : []), ...[...expanded].map(remap)])].map(value => loadFolder(value)));
+    } finally { busy.current = false; setSwitching(false); }
+  };
   const move = (path: string, folder?: string) => operate(() => operations.moveFile(path, folder), "file");
   const remove = (path: string) => operate(() => operations.deleteFile(path), "delete");
   const newFolder = (parent: string) => operate(() => operations.createFolder(parent), "folder");
@@ -184,7 +236,7 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
     try {
       const path = await bridge.openFolderDialog();
       if (!path) return;
-      await navigate(path);
+      await navigate(path, true);
     } catch (cause) {
       setError(String(cause));
     } finally {
@@ -241,12 +293,14 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
               }}
               onContextMenu={event => {
                 event.preventDefault(); event.stopPropagation();
-                setSelectedRow(entry.path);
-                onSelectFolder(entry.isDirectory ? entry.path : path);
+                if (busy.current) return;
                 setMenu({ path: entry.path, directory: entry.isDirectory, x: Math.min(event.clientX, innerWidth - 210), y: Math.min(event.clientY, innerHeight - 210) });
               }}
               onKeyDown={event => {
-                if (entry.isDirectory) return;
+                if (entry.isDirectory) {
+                  if (event.key === "F2") { event.preventDefault(); void renameFolder(entry.path); }
+                  return;
+                }
                 if (event.key === "F2") { event.preventDefault(); void rename(entry.path); }
                 if (event.key === "Delete") { event.preventDefault(); void remove(entry.path); }
               }}
@@ -256,13 +310,14 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
               disabled={!entry.isDirectory && switching}
               onClick={(event) => {
                 if (suppressClick.current || busy.current) return;
-                if (entry.isDirectory) toggleFolder(entry.path);
+                if (entry.isDirectory) { if (event.detail < 2) toggleFolder(entry.path); }
                 else {
                   onSelectFolder(path);
                   if (selectedRow === entry.path && entry.path === currentFilePath && !event.shiftKey) void rename(entry.path);
                   else { setSelectedRow(entry.path); void openFile(entry.path, event.shiftKey); }
                 }
               }}
+              onDoubleClick={entry.isDirectory ? () => { if (!busy.current) void navigate(entry.path); } : undefined}
             >
               {entry.isDirectory ? <>
                 {expanded.has(entry.path) ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
@@ -278,7 +333,8 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
   };
 
   return (
-    <aside className="folder-sidebar" aria-label="File browser" hidden={!visible}>
+    <aside ref={sidebarRef} className="folder-sidebar" aria-label="File browser" hidden={!visible} style={{ width: displayedWidth }}>
+      <div className="folder-sidebar-content">
       <div className="folder-sidebar-header">
         <h2>Files</h2>
         <button type="button" onClick={() => void chooseFolder()} disabled={choosing || switching} title="Open folder" aria-label="Open folder">
@@ -300,6 +356,7 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
           <button type="button" title={path} disabled={choosing || switching} aria-label={`Open pinned folder ${path}`} onClick={() => void navigate(path)}
             onContextMenu={event => {
               event.preventDefault(); event.stopPropagation();
+              if (busy.current) return;
               setMenu({ path, directory: true, x: Math.min(event.clientX, innerWidth - 210), y: Math.min(event.clientY, innerHeight - 210) });
             }}>
             <Folder size={16} aria-hidden="true" /><span><strong>{basename(path.replace(/[\\/]+$/, "")) || path}</strong><small>{path}</small></span>
@@ -309,7 +366,7 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
       {navigating && <p className="folder-message" role="status">Opening folder…</p>}
       {error ? <p className="folder-message" role="alert">{error}</p> : null}
       {root ? <>
-        <button type="button" className={`folder-root ${selectedFolder === root ? "selected" : ""} ${drag?.target === root ? "drop-target" : ""}`} data-folder-path={root} onContextMenu={event => { event.preventDefault(); setMenu({ path: root, directory: true, x: Math.min(event.clientX, innerWidth - 210), y: Math.min(event.clientY, innerHeight - 210) }); }} title={root} aria-pressed={selectedFolder === root} onClick={() => { onSelectFolder(root); setSelectedRow(root); }}><FolderOpen size={16} /><strong>{basename(root) || root}</strong></button>
+        <button type="button" className={`folder-root ${selectedFolder === root ? "selected" : ""} ${drag?.target === root ? "drop-target" : ""}`} data-folder-path={root} onContextMenu={event => { event.preventDefault(); if (!busy.current) setMenu({ path: root, directory: true, x: Math.min(event.clientX, innerWidth - 210), y: Math.min(event.clientY, innerHeight - 210) }); }} title={root} aria-pressed={selectedFolder === root} onKeyDown={event => { if (event.key === "F2") { event.preventDefault(); void renameFolder(root); } }} onClick={() => { if (!busy.current) { onSelectFolder(root); setSelectedRow(root); } }}><FolderOpen size={16} /><strong>{basename(root) || root}</strong></button>
         <nav aria-label="Markdown files" aria-busy={switching}>{renderFolder(root, 0)}</nav>
       </> : <div className="folder-message">
         <p>Choose a folder to browse its Markdown files.</p>
@@ -324,6 +381,7 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
           }}>{pinnedFolders.some(path => pinnedFolderKey(path) === pinnedFolderKey(menu.path)) ? "Unpin folder" : "Pin folder"}</button>
           <button role="menuitem" onClick={() => { const path = menu.path; setMenu(null); void navigate(path); }}>Open folder</button>
           <button role="menuitem" onClick={() => void newFolder(menu.path)}>New folder…</button>
+          <button role="menuitem" onClick={() => void renameFolder(menu.path)}>Rename…</button>
         </> : <>
           <button role="menuitem" onClick={() => { const path = menu.path; setMenu(null); void openFile(path); }}>Open</button>
           <button role="menuitem" onClick={() => void rename(menu.path)}>Rename…</button>
@@ -332,6 +390,18 @@ export default function FolderSidebar({ visible, pinnedFolders, onTogglePinnedFo
         </>}
       </div> : null}
       {drag ? <div className="browser-drag-label" style={{ left: drag.x + 12, top: drag.y + 12 }}>{drag.name}</div> : null}
+      </div>
+      <div className="folder-resize-handle" role="separator" aria-label="Resize file browser" aria-orientation="vertical"
+        tabIndex={0} aria-valuemin={170} aria-valuemax={maxWidth} aria-valuenow={Math.round(displayedWidth)}
+        onPointerDown={event => { if (event.button !== 0) return; event.preventDefault(); resizePointer.current = event.pointerId; event.currentTarget.setPointerCapture(event.pointerId); }}
+        onPointerMove={event => { if (resizePointer.current === event.pointerId && sidebarRef.current) onWidthChange(Math.max(170, Math.min(maxWidth, event.clientX - sidebarRef.current.getBoundingClientRect().left))); }}
+        onPointerUp={event => { resizePointer.current = null; if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
+        onPointerCancel={() => { resizePointer.current = null; }} onLostPointerCapture={() => { resizePointer.current = null; }}
+        onKeyDown={event => {
+          const step = event.shiftKey ? 50 : 10;
+          const next = event.key === "ArrowLeft" ? displayedWidth - step : event.key === "ArrowRight" ? displayedWidth + step : event.key === "Home" ? 170 : event.key === "End" ? maxWidth : null;
+          if (next !== null) { event.preventDefault(); onWidthChange(Math.max(170, Math.min(maxWidth, next))); }
+        }} />
     </aside>
   );
 }

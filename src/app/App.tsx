@@ -29,6 +29,8 @@ function AppContent() {
     appearanceSettings,
     applySettings,
     togglePinnedFolder,
+    fileBrowserWidth,
+    handleFileBrowserWidthChange,
     editor,
     recentFiles,
     hasActiveDocument,
@@ -103,6 +105,9 @@ function AppContent() {
           visible={isBrowserVisible}
           pinnedFolders={appearanceSettings.pinnedFolders}
           onTogglePinnedFolder={togglePinnedFolder}
+          width={fileBrowserWidth}
+          onWidthChange={handleFileBrowserWidthChange}
+          outlineWidth={isOutlineVisible ? outlineSidebarWidth : 0}
           location={browserLocation}
           operations={browserOperations}
           selectedFolder={selectedBrowserFolder}

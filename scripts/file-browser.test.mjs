@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { createServer } from "vite";
 import { chromium } from "playwright-core";
 
-test("file browser navigates, renames, moves, creates folders and confirms deletion", async () => {
+async function withFileBrowser(run) {
   const server = await createServer({ server: { host: "127.0.0.1", port: 0, strictPort: false }, logLevel: "error" });
   let browser;
   try {
@@ -14,7 +14,7 @@ test("file browser navigates, renames, moves, creates folders and confirms delet
     browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
     const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
     await page.addInitScript(() => {
-      localStorage.setItem('mdedit.appState.v1', JSON.stringify({ settings: { openFilesInNewTabs: false } }));
+      if (!localStorage.getItem('mdedit.appState.v1')) localStorage.setItem('mdedit.appState.v1', JSON.stringify({ settings: { openFilesInNewTabs: false } }));
       let nextId = 0;
       const callbacks = new Map();
       window.menus = new Map();
@@ -50,6 +50,17 @@ test("file browser navigates, renames, moves, creates folders and confirms delet
             return [...directories].filter(path => path !== args.path && parent(path) === args.path).map(path => ({ path, name: path.split('/').pop(), isDirectory: path !== '/work/stale.md' }))
               .concat(Object.keys(files).filter(path => parent(path) === args.path).map(path => ({ path, name: path.split('/').pop(), isDirectory: false })));
           }
+          if (command === 'rename_browser_directory') {
+            const target = args.source.slice(0, args.source.lastIndexOf('/') + 1) + args.name;
+            if (directories.has(target) || target in files) throw 'Destination already exists';
+            if (!directories.has(args.source)) throw 'Folder not found';
+            if (window.holdRename) await new Promise(resolve => { window.completeRename = resolve; });
+            const move = path => path === args.source || path.startsWith(args.source + '/')
+              ? target + path.slice(args.source.length) : path;
+            window.directories = new Set([...directories].map(move));
+            window.files = Object.fromEntries(Object.entries(files).map(([path, text]) => [move(path), text]));
+            return target;
+          }
           if (command === 'relocate_markdown_document') {
             const path = args.folder + '/' + (args.name ?? args.source.split('/').pop());
             if (path in files) throw 'Destination already exists';
@@ -77,6 +88,11 @@ test("file browser navigates, renames, moves, creates folders and confirms delet
       };
     });
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`);
+    await run(page);
+  } finally { await browser?.close(); await server.close(); }
+}
+
+test("file browser navigates, renames, moves, creates folders and confirms deletion", () => withFileBrowser(async page => {
     assert.deepEqual(await page.evaluate(async () => {
       const { parentDirectory } = await import('/src/lib/utils.ts');
       return ['/work/a.md', '/', 'C:\\notes\\a.md', 'C:\\', '\\\\server\\share\\a.md', '\\\\server\\share'].map(parentDirectory);
@@ -96,7 +112,7 @@ test("file browser navigates, renames, moves, creates folders and confirms delet
     assert.equal(await dialog.count(), 0, 'folders never open a document or save dialog');
     // A stale file-like row is reclassified from actual filesystem metadata.
     await row('/work/stale.md').click();
-    await page.getByRole('button', { name: 'stale.md', exact: true }).waitFor();
+    await page.locator('.folder-root[title="/work/stale.md"]').waitFor();
     assert.equal(await page.locator('.status-path').getAttribute('title'), '/work/a.md');
     await page.getByRole('button', { name: 'Parent folder', exact: true }).click();
     await row('/work/a.md').waitFor();
@@ -145,8 +161,7 @@ test("file browser navigates, renames, moves, creates folders and confirms delet
     await page.getByRole('button', { name: 'Parent folder', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('.folder-root')?.title === '/');
     assert(await page.getByRole('button', { name: 'Parent folder', exact: true }).isDisabled());
-  } finally { await browser?.close(); await server.close(); }
-});
+}));
 
 test("pinned folders persist, support keyboard editing and preserve the tree on failed or stale navigation", async () => {
   const server = await createServer({ server: { host: "127.0.0.1", port: 0, strictPort: false }, logLevel: "error" });
@@ -327,3 +342,100 @@ test("pinned folders persist, support keyboard editing and preserve the tree on 
     assert.deepEqual(await page.evaluate(() => directoryCalls), [], 'unpin works without loading an unavailable folder');
   } finally { await browser?.close(); await server.close(); }
 });
+
+test('#81 Files resizing, folder navigation and renaming preserve open documents', () => withFileBrowser(async page => {
+  page.setDefaultTimeout(5000);
+  const filesButton = page.getByRole('button', { name: 'Toggle file browser', exact: true });
+  const browser = page.getByRole('complementary', { name: 'File browser' });
+  const root = page.locator('.folder-root');
+  const row = path => page.locator('.folder-tree-item[title="' + path + '"]');
+  const menu = async (target, name) => {
+    await target.click({ button: 'right' });
+    await page.getByRole('menuitem', { name, exact: true }).click();
+  };
+  const editor = page.locator('.ProseMirror');
+  const prefs = () => page.evaluate(() => JSON.parse(localStorage.getItem('mdedit.appState.v1')));
+  const waitRoot = path => page.waitForFunction(path => document.querySelector('.folder-root')?.title === path, path);
+  await page.locator('.status-path[title="/work/a.md"]').waitFor();
+  await filesButton.click();
+  await waitRoot('/work');
+  const handle = page.getByRole('separator', { name: 'Resize file browser' });
+  const width = async () => Math.round((await browser.boundingBox()).width);
+  const initial = await width();
+  await handle.press('ArrowRight');
+  assert(await width() > initial);
+  const box = await handle.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 95, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  const resized = await width();
+  assert(resized > initial + 70);
+  await page.reload();
+  await page.locator('.status-path[title="/work/a.md"]').waitFor();
+  await filesButton.click();
+  await waitRoot('/work');
+  assert.equal(await width(), resized);
+  await page.setViewportSize({ width: 640, height: 480 });
+  await page.waitForFunction(() => document.querySelector('.editor-wrapper').clientWidth > 100);
+  await page.setViewportSize({ width: 1600, height: 900 });
+
+  await page.evaluate(() => {
+    directories.add('/work/notes.md/sub');
+    directories.add('/work/notes.md2');
+    files['/work/notes.md/sub/second.md'] = 'Original second';
+  });
+  await page.getByRole('button', { name: 'Refresh folder' }).click();
+  await menu(row('/work/notes.md2'), 'Pin folder');
+  await row('/work/notes.md').dblclick();
+  await waitRoot('/work/notes.md');
+  assert.equal(await page.locator('.status-path').getAttribute('title'), '/work/a.md');
+  await menu(root, 'Pin folder');
+  await menu(row('/work/notes.md/sub'), 'Pin folder');
+  await row('/work/notes.md/inside.md').click({ modifiers: ['Shift'] });
+  await page.locator('.status-path[title="/work/notes.md/inside.md"]').waitFor();
+  await editor.fill('First draft');
+  await page.getByText('Modified', { exact: true }).waitFor();
+  await row('/work/notes.md/sub').click();
+  await row('/work/notes.md/sub/second.md').click({ modifiers: ['Shift'] });
+  await page.locator('.status-path[title="/work/notes.md/sub/second.md"]').waitFor();
+  await editor.fill('Second draft');
+  await page.getByText('Modified', { exact: true }).waitFor();
+  const input = page.getByRole('dialog', { name: 'Rename folder' }).getByRole('textbox');
+  await menu(root, 'Rename…');
+  await page.waitForFunction(() => document.querySelector('.dialog-input')?.value === 'notes.md');
+  await input.press('Escape');
+  await waitRoot('/work/notes.md');
+  await menu(root, 'Rename…');
+  await input.fill('dest');
+  await input.press('Enter');
+  await page.getByText('Destination already exists', { exact: true }).waitFor();
+  assert.equal(await root.getAttribute('title'), '/work/notes.md');
+  await menu(root, 'Rename…');
+  await input.fill('Archive');
+  await page.evaluate(() => { window.holdRename = true; });
+  await input.press('Enter');
+  await page.waitForFunction(() => !!window.completeRename);
+  await page.keyboard.press('Control+s');
+  assert.equal(await page.evaluate(() => files['/work/notes.md/sub/second.md']), 'Original second');
+  await page.evaluate(() => { window.holdRename = false; window.completeRename(); });
+  await waitRoot('/work/Archive');
+  const state = await prefs();
+  assert.deepEqual(state.settings.pinnedFolders, ['/work/notes.md2', '/work/Archive', '/work/Archive/sub']);
+  assert(state.recentFiles.includes('/work/Archive/inside.md'));
+  assert.equal(state.lastOpenedFilePath, '/work/Archive/sub/second.md');
+  assert.equal(await editor.innerText(), 'Second draft');
+  await editor.press('Control+s');
+  await page.waitForFunction(() => files['/work/Archive/sub/second.md']?.includes('Second draft'));
+  await page.locator('[role="tab"][title="/work/Archive/inside.md"]').click();
+  assert.equal(await editor.innerText(), 'First draft');
+  await editor.press('Control+s');
+  await page.waitForFunction(() => files['/work/Archive/inside.md']?.includes('First draft'));
+  assert.equal(await page.evaluate(() => Object.keys(files).some(path => path.startsWith('/work/notes.md/'))), false);
+  await menu(row('/work/Archive/sub'), 'Rename…');
+  await input.fill('Nested.md');
+  await input.press('Enter');
+  await row('/work/Archive/Nested.md').waitFor();
+  await page.locator('[role="tab"][title="/work/Archive/Nested.md/second.md"]').waitFor();
+  assert((await prefs()).settings.pinnedFolders.includes('/work/Archive/Nested.md'));
+}));

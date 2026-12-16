@@ -17,6 +17,7 @@ export interface AppSettings extends AppearanceSettings {
 export interface AppUiState {
   isOutlineVisible: boolean;
   outlineSidebarWidth: number;
+  fileBrowserWidth: number;
 }
 
 export interface PersistedAppState {
@@ -43,6 +44,7 @@ const DEFAULT_STATE: PersistedAppState = {
   ui: {
     isOutlineVisible: true,
     outlineSidebarWidth: 240,
+    fileBrowserWidth: 240,
   },
 };
 
@@ -106,6 +108,8 @@ function normalizeState(candidate: unknown): PersistedAppState {
         typeof draft.ui?.outlineSidebarWidth === "number"
           ? Math.max(150, Math.min(600, draft.ui.outlineSidebarWidth))
           : DEFAULT_STATE.ui.outlineSidebarWidth,
+      fileBrowserWidth: typeof draft.ui?.fileBrowserWidth === "number" && Number.isFinite(draft.ui.fileBrowserWidth)
+        ? Math.max(170, Math.min(600, draft.ui.fileBrowserWidth)) : DEFAULT_STATE.ui.fileBrowserWidth,
     },
   };
 }

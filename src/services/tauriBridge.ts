@@ -145,3 +145,6 @@ export function deleteMarkdownDocument(path: string): Promise<void> {
 export function createBrowserDirectory(parent: string, name: string): Promise<string> {
   return invoke("create_browser_directory", { parent, name });
 }
+export function renameBrowserDirectory(source: string, name: string): Promise<string> {
+  return invoke("rename_browser_directory", { source, name });
+}

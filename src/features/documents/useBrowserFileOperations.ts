@@ -1,7 +1,7 @@
 import { useMemo, type MutableRefObject } from "react";
-import { basename, parentDirectory, validEntryName } from "../../lib/utils";
+import { basename, parentDirectory, validEntryName, remapPathBranch } from "../../lib/utils";
 import * as bridge from "../../services/tauriBridge";
-import { loadAppState, pushRecentFile, removeRecentFile } from "../../services/appStateService";
+import { loadAppState, pushRecentFile, removeRecentFile, saveAppState, normalizePinnedFolders } from "../../services/appStateService";
 import { useDocumentStore } from "../../stores/documentStore";
 import { useAppUx } from "../ux/useAppUx";
 import { createNewUntitledDocument } from "./documentService";
@@ -9,6 +9,7 @@ import type { FileActionContext } from "./fileActionService";
 
 export interface BrowserFileOperations {
   renameFile: (path: string) => Promise<string | undefined>;
+  renameFolder: (path: string) => Promise<string | undefined>;
   moveFile: (path: string, folder?: string) => Promise<string | undefined>;
   deleteFile: (path: string) => Promise<string | undefined>;
   createFolder: (parent: string) => Promise<string | undefined>;
@@ -42,6 +43,28 @@ export function useBrowserFileOperations(context: FileActionContext, lock: Mutab
       return next;
     };
     return {
+      renameFolder: (path: string) => run(async () => {
+        if (parentDirectory(path) === path) throw new Error("Filesystem roots cannot be renamed.");
+        const name = await requestInput({ title: "Rename folder", label: "Folder name", initialValue: basename(path.replace(/[\\/]+$/, "")), confirmLabel: "Rename",
+          validation: value => validEntryName(value) ? null : "Enter a valid folder name without path separators." });
+        if (!name || name === basename(path.replace(/[\\/]+$/, ""))) return;
+        const parent = parentDirectory(path);
+        const separator = parent.includes("\\") ? "\\" : "/";
+        context.beforeRenameFolder?.(path, parent.replace(/[\\/]+$/, "") + separator + name);
+        const next = await bridge.renameBrowserDirectory(path, name);
+        const remap = (item: string) => remapPathBranch(item, path, next);
+        // Update live documents before persistence, so even a storage failure cannot leave Save pointing at the old branch.
+        const current = useDocumentStore.getState().currentFilePath;
+        if (current && remap(current) !== current) useDocumentStore.getState().setFilePath(remap(current));
+        context.onFolderRenamed?.(path, next);
+        const state = loadAppState();
+        const updated = { ...state, recentFiles: [...new Set(state.recentFiles.map(remap))],
+          lastOpenedFilePath: state.lastOpenedFilePath ? remap(state.lastOpenedFilePath) : null,
+          settings: { ...state.settings, pinnedFolders: normalizePinnedFolders(state.settings.pinnedFolders.map(remap)) } };
+        context.onStateChanged(updated);
+        try { saveAppState(updated); } catch { context.notify.error({ title: "Preferences could not be saved", message: "The folder was renamed, but recent files and pinned folders could not be saved for the next launch." }); }
+        return next;
+      }),
       renameFile: (path: string) => run(async () => {
         const name = await requestInput({ title: "Rename file", label: "File name (.md)", initialValue: basename(path), confirmLabel: "Rename",
           validation: value => validEntryName(value) && /.+\.md$/i.test(value) ? null : "Enter a valid file name ending in .md." });

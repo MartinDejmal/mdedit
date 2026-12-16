@@ -145,7 +145,7 @@ body {
   flex-shrink: 0;
   position: relative;
   min-width: 150px;
-  max-width: 600px;
+  max-width: min(600px, max(150px, calc(100% - 280px)));
 }
 
 .outline-resize-handle {
@@ -759,15 +759,18 @@ body {
 .workspace-main > .editor-main,
 .workspace-main > .editor-wrapper { min-width: 0; }
 .folder-sidebar {
+  position: relative;
   width: 240px;
   min-width: 170px;
-  max-width: 35vw;
   flex-shrink: 0;
-  overflow: auto;
+  overflow: hidden;
   border-right: 1px solid var(--color-border);
   background: var(--color-surface);
-  padding: 10px 8px;
+  padding: 0;
 }
+.folder-sidebar-content { height: 100%; overflow: auto; padding: 10px 8px; }
+.folder-resize-handle { position: absolute; top: 0; right: 0; bottom: 0; width: 6px; cursor: col-resize; touch-action: none; }
+.folder-resize-handle:hover, .folder-resize-handle:focus-visible { background: var(--color-accent); outline: none; }
 .folder-sidebar[hidden] { display: none; }
 .folder-sidebar-header { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
 .folder-sidebar-header h2 {

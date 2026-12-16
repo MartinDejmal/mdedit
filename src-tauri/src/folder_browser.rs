@@ -64,6 +64,14 @@ pub fn create_markdown_file(folder: &std::path::Path) -> Result<String, String> 
                 return Ok(path.to_string_lossy().into_owned());
             }
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            // Windows reports ACCESS_DENIED for create_new on an existing
+            // directory. It is still a name collision, so keep numbering.
+            Err(error)
+                if error.kind() == std::io::ErrorKind::PermissionDenied
+                    && std::fs::symlink_metadata(&path).is_ok_and(|entry| entry.is_dir()) =>
+            {
+                continue
+            }
             Err(error) => return Err(error.to_string()),
         }
     }
@@ -181,6 +189,131 @@ pub fn create_directory(parent: &std::path::Path, name: &str) -> Result<String, 
     let path = parent.join(name);
     std::fs::create_dir(&path).map_err(|e| e.to_string())?;
     Ok(path.to_string_lossy().into_owned())
+}
+
+/// Same-parent directory rename with an atomic no-replace OS primitive.
+/// A preflight exists check alone would allow another process to create a target
+/// between the check and rename, overwriting an empty directory on Unix.
+pub fn rename_directory(source: &std::path::Path, name: &str) -> Result<String, String> {
+    validate_name(name)?;
+    if !source.is_absolute()
+        || source.components().any(|part| {
+            matches!(
+                part,
+                std::path::Component::ParentDir | std::path::Component::CurDir
+            )
+        })
+    {
+        return Err("Select an absolute folder path without relative components.".into());
+    }
+    let parent = source
+        .parent()
+        .ok_or("Filesystem roots cannot be renamed.")?;
+    if source.file_name().is_none() {
+        return Err("Filesystem roots cannot be renamed.".into());
+    }
+    let metadata = std::fs::symlink_metadata(source).map_err(|e| e.to_string())?;
+    if !metadata.is_dir() || metadata.file_type().is_symlink() {
+        return Err("Only regular folders can be renamed.".into());
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+        if metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+            return Err("Linked folders cannot be renamed.".into());
+        }
+    }
+    let target = parent.join(name);
+    if target == source {
+        return Ok(source.to_string_lossy().into_owned());
+    }
+    rename_directory_exclusive(source, &target).map_err(|e| e.to_string())?;
+    Ok(target.to_string_lossy().into_owned())
+}
+
+#[cfg(windows)]
+fn rename_directory_exclusive(
+    source: &std::path::Path,
+    target: &std::path::Path,
+) -> std::io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn MoveFileExW(existing: *const u16, new: *const u16, flags: u32) -> i32;
+    }
+    let source: Vec<u16> = source.as_os_str().encode_wide().chain(Some(0)).collect();
+    let target: Vec<u16> = target.as_os_str().encode_wide().chain(Some(0)).collect();
+    // Without MOVEFILE_REPLACE_EXISTING, existing files and folders always fail.
+    // SAFETY: Both pointers refer to live, NUL-terminated UTF-16 buffers.
+    // No replacement flags are enabled, and the OS call retains no pointers.
+    if unsafe { MoveFileExW(source.as_ptr(), target.as_ptr(), 0) } == 0 {
+        Err(std::io::Error::last_os_error())
+    } else {
+        Ok(())
+    }
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn rename_directory_exclusive(
+    source: &std::path::Path,
+    target: &std::path::Path,
+) -> std::io::Result<()> {
+    use std::os::unix::ffi::OsStrExt;
+    let source = std::ffi::CString::new(source.as_os_str().as_bytes())?;
+    let target = std::ffi::CString::new(target.as_os_str().as_bytes())?;
+    #[cfg(target_os = "linux")]
+    let result = {
+        const AT_FDCWD: i32 = -100;
+        const RENAME_NOREPLACE: u32 = 1;
+        extern "C" {
+            fn renameat2(
+                oldfd: i32,
+                old: *const std::ffi::c_char,
+                newfd: i32,
+                new: *const std::ffi::c_char,
+                flags: u32,
+            ) -> i32;
+        }
+        // SAFETY: CString owns both live, NUL-terminated absolute paths for the
+        // duration of the call; renameat2 retains no pointers.
+        unsafe {
+            renameat2(
+                AT_FDCWD,
+                source.as_ptr(),
+                AT_FDCWD,
+                target.as_ptr(),
+                RENAME_NOREPLACE,
+            )
+        }
+    };
+    #[cfg(target_os = "macos")]
+    let result = {
+        const RENAME_EXCL: u32 = 4;
+        extern "C" {
+            fn renamex_np(
+                old: *const std::ffi::c_char,
+                new: *const std::ffi::c_char,
+                flags: u32,
+            ) -> i32;
+        }
+        // SAFETY: CString owns both live, NUL-terminated absolute paths for the
+        // duration of the call; renamex_np retains no pointers.
+        unsafe { renamex_np(source.as_ptr(), target.as_ptr(), RENAME_EXCL) }
+    };
+    if result == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error())
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
+fn rename_directory_exclusive(_: &std::path::Path, _: &std::path::Path) -> std::io::Result<()> {
+    Err(std::io::Error::new(
+        std::io::ErrorKind::Unsupported,
+        "Safe folder rename is unavailable on this platform.",
+    ))
 }
 
 #[cfg(test)]
@@ -361,5 +494,109 @@ mod tests {
         assert!(delete_markdown_file(&destination).is_err());
         delete_markdown_file(std::path::Path::new(&moved)).unwrap();
         assert!(!std::path::Path::new(&moved).exists());
+    }
+
+    #[test]
+    fn renames_whole_folder_preserving_nested_files_and_siblings() {
+        let dir = Fixture::new();
+        let source = dir.0.join("project.md");
+        std::fs::create_dir_all(source.join("nested")).unwrap();
+        std::fs::create_dir(dir.0.join("project.md2")).unwrap();
+        std::fs::write(source.join("nested/note.md"), "Keep nested text").unwrap();
+        std::fs::write(source.join("attachment.bin"), [0, 1, 255]).unwrap();
+        let renamed = rename_directory(&source, "renamed.md").unwrap();
+        assert_eq!(PathBuf::from(&renamed), dir.0.join("renamed.md"));
+        assert!(!source.exists());
+        assert_eq!(
+            std::fs::read_to_string(PathBuf::from(&renamed).join("nested/note.md")).unwrap(),
+            "Keep nested text"
+        );
+        assert_eq!(
+            std::fs::read(PathBuf::from(&renamed).join("attachment.bin")).unwrap(),
+            [0, 1, 255]
+        );
+        assert!(dir.0.join("project.md2").is_dir());
+    }
+
+    #[test]
+    fn folder_rename_rejects_collisions_invalid_names_and_roots() {
+        let dir = Fixture::new();
+        let source = dir.0.join("source");
+        std::fs::create_dir(&source).unwrap();
+        std::fs::write(source.join("note.md"), "Original").unwrap();
+        std::fs::create_dir(dir.0.join("empty")).unwrap();
+        std::fs::create_dir(dir.0.join("nonempty")).unwrap();
+        std::fs::write(dir.0.join("nonempty/keep.md"), "Destination").unwrap();
+        std::fs::write(dir.0.join("file"), "File destination").unwrap();
+        for name in [
+            "empty",
+            "nonempty",
+            "file",
+            "../escape",
+            "..",
+            ".",
+            "CON",
+            "bad/name",
+            "bad\\name",
+            "trailing.",
+        ] {
+            assert!(rename_directory(&source, name).is_err(), "Accepted {name}");
+            assert_eq!(
+                std::fs::read_to_string(source.join("note.md")).unwrap(),
+                "Original"
+            );
+        }
+        assert_eq!(
+            std::fs::read_to_string(dir.0.join("file")).unwrap(),
+            "File destination"
+        );
+        assert_eq!(
+            std::fs::read_to_string(dir.0.join("nonempty/keep.md")).unwrap(),
+            "Destination"
+        );
+        assert!(rename_directory(&dir.0.join("missing"), "new").is_err());
+        assert!(rename_directory(&dir.0.join("file"), "new").is_err());
+        assert!(rename_directory(std::path::Path::new("relative"), "new").is_err());
+        let root = dir.0.ancestors().last().unwrap();
+        assert!(rename_directory(root, "new").is_err());
+    }
+
+    #[test]
+    fn concurrent_folder_rename_never_overwrites_a_winner() {
+        let dir = Fixture::new();
+        let threads: Vec<_> = (0..4)
+            .map(|index| {
+                let source = dir.0.join(format!("source-{index}"));
+                std::fs::create_dir(&source).unwrap();
+                std::fs::write(source.join("note.md"), format!("{index}")).unwrap();
+                std::thread::spawn(move || (source.clone(), rename_directory(&source, "winner")))
+            })
+            .collect();
+        let results: Vec<_> = threads
+            .into_iter()
+            .map(|thread| thread.join().unwrap())
+            .collect();
+        assert_eq!(
+            results.iter().filter(|(_, result)| result.is_ok()).count(),
+            1
+        );
+        for (source, result) in results {
+            assert_eq!(source.exists(), result.is_err());
+        }
+        assert!(dir.0.join("winner/note.md").is_file());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn folder_rename_rejects_symlink_source_and_destination() {
+        let dir = Fixture::new();
+        let source = dir.0.join("source");
+        std::fs::create_dir(&source).unwrap();
+        std::os::unix::fs::symlink(&source, dir.0.join("alias")).unwrap();
+        assert!(rename_directory(&dir.0.join("alias"), "new").is_err());
+        assert!(rename_directory(&source, "alias").is_err());
+        std::os::unix::fs::symlink(dir.0.join("missing"), dir.0.join("dangling")).unwrap();
+        assert!(rename_directory(&source, "dangling").is_err());
+        assert!(source.is_dir());
     }
 }

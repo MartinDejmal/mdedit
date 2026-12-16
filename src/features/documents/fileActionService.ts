@@ -39,6 +39,8 @@ export interface FileActionContext {
   notify: NotificationApi;
   onStateChanged: (state: PersistedAppState) => void;
   onPathChanged?: (oldPath: string, newPath: string) => void;
+  beforeRenameFolder?: (path: string, target: string) => void;
+  onFolderRenamed?: (oldPath: string, newPath: string) => void;
   beforeDeletePath?: (path: string) => Promise<boolean>;
   onDeletedPath?: (path: string) => void;
   isPathOpen?: (path: string) => boolean;

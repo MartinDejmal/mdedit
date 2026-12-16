@@ -83,6 +83,15 @@ async fn create_browser_directory(parent: String, name: String) -> Result<String
     .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+async fn rename_browser_directory(source: String, name: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        folder_browser::rename_directory(std::path::Path::new(&source), &name)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 // ---------------------------------------------------------------------------
 // Tauri commands
 // ---------------------------------------------------------------------------
@@ -278,6 +287,7 @@ pub fn run() {
             relocate_markdown_document,
             delete_markdown_document,
             create_browser_directory,
+            rename_browser_directory,
             read_text_file,
             save_text_file,
             save_file_dialog,

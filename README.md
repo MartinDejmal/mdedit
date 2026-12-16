@@ -21,7 +21,7 @@ The English user guide is bundled in the application alongside Czech help. Contr
 - Více otevřených dokumentů v kartách s vlastním obsahem, polohou, režimem zdroje, Undo/Redo historií a stavem uložení. New, Open, Open Recent a drag-and-drop otevírají nové karty; soubor otevřený v jiné kartě na ni přepne.
 - New vytvoří při otevřeném filebrowseru prázdný `Untitled.md` ve vybrané složce; kolize řeší číslováním. Jinak vznikne nepojmenovaný dokument. Save a Save As jsou explicitní, nikoli průběžný autosave.
 - Filebrowser zobrazuje složky (včetně názvů `notes.md` a `.md`) a `.md` soubory; při otevření se nastaví podle aktivního souboru. Ve výchozím stavu klik otevírá novou kartu a Shift-klik nahrazuje aktivní kartu; volba je v Settings. Přejmenování přes F2, kontextové menu, přesun tažením a trvalé smazání s potvrzením zůstávají dostupné. Existující cíle se nepřepisují.
-- Přesun a přejmenování zachovávají neuložený text otevřeného souboru a aktualizují cestu pro Save. Operace s celými složkami nad rámec vytvoření/navigace nejsou implementované.
+- Přesun a přejmenování zachovávají neuložený text otevřeného souboru a aktualizují cestu pro Save. Složku přejmenujete přes Rename… v kontextové nabídce. Dvojklik na složku ji nastaví jako kořen stromu. Šířku panelu Files upravíte tažením pravého okraje nebo šipkami a aplikace si ji zapamatuje.
 - Přes View → Settings… → Pinned folders lze přidat zástupce složek nad strom v panelu Files. Přímo v panelu Files lze pravým tlačítkem vybrat Pin folder nebo Unpin folder. Změny se uloží okamžitě a přetrvají po restartu.
 - Samostatný Outline za filebrowserem s navigací podle nadpisů a zapamatovanou šířkou.
 - Settings sdružuje vzhled System/Light/Dark a fonty; volby se pamatují mezi spuštěními.
