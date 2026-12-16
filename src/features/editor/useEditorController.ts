@@ -593,10 +593,23 @@ export function useEditorController(): EditorController {
   }, [exportContext]);
 
   const handleInsertLink = useCallback(async () => {
-    if (!editor || browserSwitchInFlight.current) return;
+    if (!editor || browserSwitchInFlight.current || source.modeRef.current || activeDialog !== null || document.querySelector("dialog[open]")) return;
     browserSwitchInFlight.current = true;
     try { await insertLink(editor, requestInput); } finally { browserSwitchInFlight.current = false; }
-  }, [editor, requestInput]);
+  }, [editor, requestInput, source.modeRef, activeDialog]);
+
+  useEffect(() => {
+    if (!editor) return;
+    const editorElement = editor.view.dom;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "k" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+      if (event.defaultPrevented || !editor.isFocused || source.modeRef.current || !useDocumentStore.getState().hasActiveDocument || activeDialog !== null || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      if (!event.repeat) void handleInsertLink();
+    };
+    editorElement.addEventListener("keydown", onKeyDown);
+    return () => editorElement.removeEventListener("keydown", onKeyDown);
+  }, [editor, handleInsertLink, source.modeRef, activeDialog]);
 
   const handleRemoveLink = useCallback(() => {
     if (!editor) return;

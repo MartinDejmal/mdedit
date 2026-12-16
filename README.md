@@ -47,7 +47,8 @@ Zavření karty s neuloženými změnami nabízí Save / Discard / Cancel. Při 
 | Save / Save As | Ctrl/Cmd+S / Ctrl/Cmd+Shift+S |
 | Reload | Ctrl/Cmd+Alt+R |
 | Undo / Redo | Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z |
-| Bold / Italic | Ctrl/Cmd+B / Ctrl/Cmd+I |
+| Tučně / kurzíva (WYSIWYG i zdroj) | Ctrl/Cmd+B / Ctrl/Cmd+I |
+| Vložit odkaz (WYSIWYG i zdroj) | Ctrl/Cmd+K |
 | Odsazení seznamu | Tab / Shift+Tab |
 | Přejmenování / smazání v Files | F2 / Delete na řádku souboru |
 | Zoom editoru (také macOS: Ctrl) | Ctrl + kolečko nad editorem |

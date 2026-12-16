@@ -278,7 +278,7 @@ export default function Toolbar({
           onClick={onInsertLink}
           active={Boolean(editor?.isActive("link"))}
           disabled={!editor}
-          title="Insert link"
+          title="Insert link (Ctrl/Cmd+K)"
           icon={<Link size={ICON_SIZE} strokeWidth={1.9} />}
         />
 

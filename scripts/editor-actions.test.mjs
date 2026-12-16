@@ -203,3 +203,94 @@ test('#48 Tab and Shift-Tab indent the nearest list item and keep editor focus',
     assert.equal(await depth(), 0);
   } finally { await page.close(); }
 });
+
+test('#76 Link shortcut keeps the selection on cancel and groups insertion into one undo', async () => {
+  const page = await openEditor();
+  try {
+    const editor = page.locator('.ProseMirror');
+    const url = page.getByLabel('Link URL');
+    await editor.pressSequentially('Praha');
+    await editor.press('Control+a');
+    await editor.press('Control+k');
+    await page.waitForFunction(() => document.querySelector('.dialog-input')?.value === 'https://');
+    await url.press('Escape');
+    await page.waitForFunction(() => document.activeElement?.matches('.ProseMirror'));
+    assert.equal(await page.evaluate(() => getSelection().toString()), 'Praha');
+    await editor.press('Meta+k');
+    await url.fill('example.org');
+    await url.press('Enter');
+    await editor.locator('a[href="https://example.org"]').waitFor();
+    assert.equal(await editor.innerText(), 'Praha');
+    await editor.press('Control+z');
+    assert.equal(await editor.locator('a').count(), 0);
+    assert.equal(await editor.innerText(), 'Praha');
+    await editor.evaluate(node => node.editor.commands.setTextSelection(6));
+    await editor.press('Control+k');
+    await url.fill('https://example.org/path');
+    await url.press('Enter');
+    assert.equal(await editor.locator('a').innerText(), 'https://example.org/path');
+    await editor.press('Control+f');
+    await page.getByLabel('Find', { exact: true }).press('Control+k');
+    assert.equal(await url.count(), 0);
+  } finally { await page.close(); }
+});
+
+test('#78 Markdown shortcuts toggle marks, keep selection and insert an escaped link', async () => {
+  const page = await openEditor();
+  try {
+    const toggle = page.getByRole('button', { name: 'Toggle Markdown source' });
+    await toggle.click();
+    const source = page.getByLabel('Markdown source', { exact: true });
+    const url = page.getByLabel('Link URL');
+    await source.fill('a žluť b');
+    await source.evaluate(node => node.setSelectionRange(2, 6));
+    for (const [keys, expected] of [
+      ['Control+b', 'a **žluť** b'], ['Meta+i', 'a ***žluť*** b'],
+      ['Control+b', 'a *žluť* b'], ['Control+i', 'a žluť b'],
+    ]) {
+      await source.press(keys);
+      assert.equal(await source.inputValue(), expected);
+    }
+    await source.press('Control+k');
+    await url.press('Escape');
+    assert.deepEqual(await source.evaluate(node => [node.selectionStart, node.selectionEnd]), [2, 6]);
+    await source.press('Control+k');
+    await url.fill('example.org');
+    await url.press('Enter');
+    const linked = 'a [žluť](https://example.org) b';
+    assert.equal(await source.inputValue(), linked);
+    await source.press('Control+z');
+    assert.equal(await source.inputValue(), 'a žluť b');
+    await source.press('Control+Shift+z');
+    assert.equal(await source.inputValue(), linked);
+    await source.fill('');
+    await source.press('Control+b');
+    await page.keyboard.insertText('text');
+    assert.equal(await source.inputValue(), '**text**');
+    await source.fill('');
+    await source.press('Control+i');
+    await page.keyboard.insertText('slovo');
+    assert.equal(await source.inputValue(), '*slovo*');
+    await source.fill('');
+    await source.press('Control+k');
+    await url.fill('example.org');
+    await url.press('Enter');
+    assert.equal(await source.inputValue(), '[https://example.org](https://example.org)');
+    await source.press('Control+f');
+    const find = page.locator('.find-bar input[aria-label="Find"]');
+    await find.press('Control+b');
+    await find.press('Control+k');
+    assert.equal(await url.count(), 0);
+    assert.equal(await source.inputValue(), '[https://example.org](https://example.org)');
+    await find.press('Escape');
+    await source.fill('a [b]');
+    await source.press('Control+a');
+    await source.press('Meta+k');
+    await url.fill('https://example.org/a(b)');
+    await url.press('Enter');
+    await toggle.click();
+    const link = page.locator('.ProseMirror a');
+    assert.equal(await link.innerText(), 'a [b]');
+    assert.equal(await link.getAttribute('href'), 'https://example.org/a(b)');
+  } finally { await page.close(); }
+});

@@ -1,6 +1,7 @@
 import type { JSONContent } from "@tiptap/core";
 import { EditorState, Selection, type Transaction } from "@tiptap/pm/state";
 import { liftListItem } from "@tiptap/pm/schema-list";
+import { closeHistory } from "@tiptap/pm/history";
 import type { Editor } from "@tiptap/react";
 
 import type { InputDialogOptions } from "../ux/useAppUx";
@@ -27,8 +28,7 @@ function requireNonEmpty(value: string): string | null {
   return value.trim() ? null : "This field cannot be empty.";
 }
 
-export async function insertLink(editor: Editor, requestInput: RequestInput): Promise<void> {
-  const existingHref = editor.getAttributes("link").href as string | undefined;
+export async function requestLinkUrl(requestInput: RequestInput, existingHref?: string): Promise<string | null> {
   const enteredUrl = await requestInput({
     title: "Insert link",
     message: "Enter the destination URL.",
@@ -41,24 +41,37 @@ export async function insertLink(editor: Editor, requestInput: RequestInput): Pr
     validation: requireNonEmpty,
   });
 
-  if (enteredUrl === null) return;
+  if (enteredUrl === null) return null;
 
-  const normalizedUrl = normalizeUrl(enteredUrl);
-  if (!normalizedUrl) return;
+  return normalizeUrl(enteredUrl) || null;
+}
 
-  if (editor.state.selection.empty) {
-    const from = editor.state.selection.from;
-    editor
-      .chain()
-      .focus()
-      .insertContent(normalizedUrl)
-      .setTextSelection({ from, to: from + normalizedUrl.length })
-      .setMark("link", { href: normalizedUrl })
-      .run();
+export async function insertLink(editor: Editor, requestInput: RequestInput): Promise<void> {
+  const { doc, selection } = editor.state;
+  const existingHref = editor.getAttributes("link").href as string | undefined;
+  const normalizedUrl = await requestLinkUrl(requestInput, existingHref);
+
+  // The dialog takes DOM focus. Restore the original selection, including on
+  // cancellation, but never apply it to a document replaced while awaiting input.
+  if (editor.isDestroyed || editor.state.doc !== doc) return;
+  const chain = editor.chain().command(({ tr }) => {
+    tr.setSelection(selection);
+    if (normalizedUrl) closeHistory(tr);
+    return true;
+  }).focus();
+
+  if (!normalizedUrl) {
+    chain.run();
     return;
   }
 
-  editor.chain().focus().extendMarkRange("link").setMark("link", { href: normalizedUrl }).run();
+  if (selection.empty) {
+    chain.insertContent({ type: "text", text: normalizedUrl })
+      .setTextSelection({ from: selection.from, to: selection.from + normalizedUrl.length });
+  } else {
+    chain.extendMarkRange("link");
+  }
+  chain.setMark("link", { href: normalizedUrl }).run();
 }
 
 export function removeLink(editor: Editor): void {

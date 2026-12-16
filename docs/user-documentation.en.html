@@ -82,7 +82,8 @@ tr{break-inside:avoid}
 <p>Search covers the active document's text, including code and text across inline formatting, but not across paragraph or table-cell boundaries. Invalid expressions show an error; empty matches are ignored. Highlighting and navigation do not modify the document. Replace replaces the current match; Replace all replaces every match in one Undo step. Regex replacement supports $1, $2, $&amp;, $$ and $&lt;name&gt;; otherwise replacement is literal. Switching files closes the bar.</p>
 <h3 id="source">Markdown source and WYSIWYG</h3>
 <p>The <strong>Toggle Markdown source</strong> toolbar button or <strong>View → Markdown source</strong> switches between formatted editing and editable source. Switching alone never marks the document Modified or rewrites the file. Unedited source retains its original spacing and line endings; CRLF is displayed as logical LF in the text area. Actual source edits use LF line endings. Editing in WYSIWYG may normalize syntax through the usual Markdown conversion.</p>
-<p>Save, Save As, export, file switching and unsaved-change protection work in both modes. Source find/replace includes Markdown syntax and can span lines. Formatting tools and Outline are disabled/hidden in source mode; the Code font and current zoom apply. Counts and cursor line/column describe source text including markup; byte size describes the content ready to save. Empty source can be saved as 0 B.</p>
+<p>In source mode, <kbd>Ctrl+B</kbd> wraps the selection in double asterisks and <kbd>Ctrl+I</kbd> in single asterisks. Press the same shortcut again to remove the markers. With no selection, the cursor lands between the markers. In either mode, <kbd>Ctrl+K</kbd> opens the link dialog. The selected text becomes the link label, or the address itself if nothing is selected. Press Escape to cancel. On macOS, use Command instead of Ctrl.</p>
+<p>Save, Save As, export, file switching and unsaved-change protection work in both modes. Source find/replace includes Markdown syntax and can span lines. The formatting buttons are disabled and the outline is hidden in source mode. The Code font and current zoom apply. Counts and cursor line/column describe source text including markup; byte size describes the content ready to save. Empty source can be saved as 0 B.</p>
 <p>Undo/Redo works from the toolbar or Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z (also Ctrl/Cmd+Y in source). Replace all is one undo step. Switching modes or opening another file starts fresh history for that editor while retaining content changes. Switching files in source resets the cursor and scroll position to the start.</p>
 </section>
 
@@ -144,6 +145,7 @@ tr{break-inside:avoid}
 <tr><td>Reload</td><td>Ctrl/Cmd+Alt+R</td></tr>
 <tr><td>Undo / Redo</td><td>Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z</td></tr>
 <tr><td>Bold / Italic</td><td>Ctrl/Cmd+B / Ctrl/Cmd+I</td></tr>
+<tr><td>Insert link</td><td>Ctrl/Cmd+K</td></tr>
 <tr><td>List indentation</td><td>Tab / Shift+Tab</td></tr>
 <tr><td>Rename / Delete in Files</td><td>F2 / Delete on a file row</td></tr>
 <tr><td>Help</td><td>F1</td></tr>
