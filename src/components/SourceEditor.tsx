@@ -3,16 +3,22 @@ import { requestLinkUrl } from "../features/editor/editorCommands";
 import { insertSourceLink, toggleSourceMark, type SourceEdit } from "../features/editor/sourceFormatting";
 import type { SourceSearchSelection } from "../features/editor/fileSearchNavigation";
 import { useAppUx } from "../features/ux/useAppUx";
+import { sourceLinkAtPoint } from "../features/editor/sourceLinks";
+import { hasLinkModifier, type HoveredLink } from "../features/editor/linkInteraction";
 
-export default function SourceEditor({ text, onChange, documentRevision, onCursor, cursor, scrollTop, readOnly, searchSelection }: {
+export default function SourceEditor({ text, onChange, documentRevision, onCursor, cursor, scrollTop, readOnly, searchSelection, onLinkHover, onFollowLink, linkModifier }: {
   searchSelection?: SourceSearchSelection | null;
   text: string; onChange: (text: string) => void; documentRevision: number; onCursor: (offset: number, scrollTop?: number) => void; cursor: number; scrollTop: number; readOnly: boolean;
+  onLinkHover: (link: HoveredLink | null) => void;
+  onFollowLink: (href: string) => void;
+  linkModifier: boolean;
 }) {
   const { requestInput } = useAppUx();
   const ref = useRef<HTMLTextAreaElement>(null);
   const revisionRef = useRef(documentRevision);
   revisionRef.current = documentRevision;
   const linkPending = useRef(false);
+  useEffect(() => { onLinkHover(null); }, [text, onLinkHover]);
   const report = () => {
     const node = ref.current;
     if (node) onCursor(node.selectionDirection === "backward" ? node.selectionStart : node.selectionEnd, node.scrollTop);
@@ -74,7 +80,12 @@ export default function SourceEditor({ text, onChange, documentRevision, onCurso
     node.scrollLeft = left;
     report();
   };
-  return <textarea ref={ref} className="source-editor" aria-label="Markdown source" spellCheck={false} wrap="off"
+  return <textarea ref={ref} className={`source-editor${linkModifier ? " source-link-modifier" : ""}`} aria-label="Markdown source" spellCheck={false} wrap="off"
+    onMouseMove={event => onLinkHover(sourceLinkAtPoint(event.currentTarget, event.clientX, event.clientY))}
+    onMouseLeave={() => onLinkHover(null)}
+    onMouseDown={event => {
+      if (event.button === 0 && hasLinkModifier(event) && sourceLinkAtPoint(event.currentTarget, event.clientX, event.clientY)) event.preventDefault();
+    }}
     onKeyDown={event => {
       const key = event.key.toLowerCase();
       if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey || event.nativeEvent.isComposing || !["b", "i", "k"].includes(key)) return;
@@ -82,5 +93,12 @@ export default function SourceEditor({ text, onChange, documentRevision, onCurso
       event.stopPropagation();
       if (!event.repeat) void format(key);
     }}
-    value={text} readOnly={readOnly} onChange={event => onChange(event.target.value)} onSelect={report} onKeyUp={report} onClick={report} onScroll={report} />;
+    value={text} readOnly={readOnly} onChange={event => onChange(event.target.value)} onSelect={report} onKeyUp={report}
+    onClick={event => {
+      if (event.button === 0 && hasLinkModifier(event)) {
+        const link = sourceLinkAtPoint(event.currentTarget, event.clientX, event.clientY);
+        if (link) { event.preventDefault(); onLinkHover(null); onFollowLink(link.href); return; }
+      }
+      report();
+    }} onScroll={() => { onLinkHover(null); report(); }} />;
 }

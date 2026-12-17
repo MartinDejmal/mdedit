@@ -1,4 +1,5 @@
 import { resolveFileSearchSource, resolveFileSearchVisual, type SourceSearchSelection } from "./fileSearchNavigation";
+import { classifyLinkTarget, resolveSourceAnchor, resolveVisualAnchor } from "./linkNavigation";
 import type { FileSearchMatch } from "../../services/tauriBridge";
 import { useSourceBuffer } from "./useSourceBuffer";
 import { parseMarkdownToEditorContent } from "../../services/markdownService";
@@ -120,6 +121,7 @@ export interface EditorController {
   handleExportHtml: () => Promise<void>;
   handleExportPdf: () => Promise<void>;
   handleInsertLink: () => Promise<void>;
+  handleFollowLink: (href: string) => Promise<void>;
   handleRemoveLink: () => void;
   handleInsertImage: () => Promise<void>;
   activeCodeBlockLanguage: string | null;
@@ -143,6 +145,7 @@ export function useEditorController(): EditorController {
   const source = useSourceBuffer();
   const modeTicket = useRef(0);
   const fileSearchRequest = useRef(0);
+  const followingLink = useRef(false);
   const [sourceSelection, setSourceSelection] = useState<SourceSearchSelection | null>(null);
   const [fileSearchFallback, setFileSearchFallback] = useState<{ match: FileSearchMatch; tab: string; request: number; ticket: number; visual: boolean } | null>(null);
   const dismissFileSearchNotice = useCallback(() => setFileSearchFallback(null), []);
@@ -508,6 +511,52 @@ export function useEditorController(): EditorController {
       browserSwitchInFlight.current = false;
     }
   }, [actionContext, activateTab, beginTabOpen, editor, finishTabOpen, persistedState.settings.openFilesInNewTabs, requestSaveChanges, setEditorHtml]);
+
+  const handleFollowLink = useCallback(async (href: string) => {
+    if (!editor || followingLink.current || browserSwitchInFlight.current || document.querySelector("dialog[open]")) return;
+    followingLink.current = true;
+    const originTab = activeTabId.current;
+    const originTicket = modeTicket.current;
+    const originDoc = editor.state.doc;
+    const originText = source.textRef.current;
+    let reachedDestination = false;
+    const validOrigin = () => originTab === activeTabId.current && originTicket === modeTicket.current
+      && originDoc === editor.state.doc && originText === source.textRef.current && !browserSwitchInFlight.current;
+    try {
+      const target = classifyLinkTarget(href);
+      if (target.kind === "external") {
+        await bridge.openExternalLink(target.url);
+        return;
+      }
+      if (target.kind === "markdown") {
+        const path = await bridge.resolveMarkdownLink(useDocumentStore.getState().currentFilePath, target.path);
+        // Resolving a filesystem destination must never navigate a different tab
+        // or a document edited while the native request was in flight.
+        if (!validOrigin()) return;
+        await handleOpenBrowserFile(path);
+        if (normalizedPath(useDocumentStore.getState().currentFilePath ?? "") !== normalizedPath(path)) return;
+        reachedDestination = true;
+      }
+      const fragment = target.fragment;
+      if (fragment === null) return;
+      setFileSearchFallback(null);
+      const request = ++fileSearchRequest.current;
+      if (source.modeRef.current) {
+        const text = source.textRef.current;
+        const offset = resolveSourceAnchor(text, fragment);
+        if (offset === null) throw new Error(`The heading “${fragment}” was not found in this document.`);
+        setSourceSelection({ from: offset, to: offset, text, request });
+      } else {
+        const pos = resolveVisualAnchor(editor.state.doc, fragment);
+        if (pos === null) throw new Error(`The heading “${fragment}” was not found in this document.`);
+        editor.chain().focus().setTextSelection(pos).scrollIntoView().run();
+      }
+    } catch (error) {
+      // Discard failures belonging to an origin the user has left in the meantime.
+      if (!reachedDestination && !validOrigin()) return;
+      notify.warning({ title: "Could not open link", message: error instanceof Error ? error.message : String(error) });
+    } finally { followingLink.current = false; }
+  }, [editor, handleOpenBrowserFile, notify, source.modeRef, source.textRef]);
 
   const handleOpenSearchResult = useCallback(async (match: FileSearchMatch, shiftKey = false) => {
     if (browserSwitchInFlight.current || !editor) return;
@@ -1191,6 +1240,7 @@ export function useEditorController(): EditorController {
       handleExportHtml,
       handleExportPdf,
       handleInsertLink,
+      handleFollowLink,
       handleRemoveLink,
       handleInsertImage,
       activeCodeBlockLanguage,
@@ -1235,6 +1285,7 @@ export function useEditorController(): EditorController {
       handleExportHtml,
       handleExportPdf,
       handleInsertLink,
+      handleFollowLink,
       handleRemoveLink,
       handleInsertImage,
       activeCodeBlockLanguage,

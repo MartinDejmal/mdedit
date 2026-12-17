@@ -51,11 +51,14 @@ Zavření karty s neuloženými změnami nabízí Save / Discard / Cancel. Při 
 | Undo / Redo | Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z |
 | Tučně / kurzíva (WYSIWYG i zdroj) | Ctrl/Cmd+B / Ctrl/Cmd+I |
 | Vložit odkaz (WYSIWYG i zdroj) | Ctrl/Cmd+K |
+| Otevřít odkaz v obou režimech | Ctrl+klik, na macOS Cmd+klik |
 | Odsazení seznamu | Tab / Shift+Tab |
 | Přejmenování / smazání v Files | F2 / Delete na řádku souboru |
 | Zoom editoru (také macOS: Ctrl) | Ctrl + kolečko nad editorem |
 | Help | F1 |
 | Zavření nabídky či dialogu | Escape |
+
+Po najetí na odkaz se zobrazí jeho cíl. Webové adresy HTTP a HTTPS otevírá systémový prohlížeč, odkazy `mailto:` poštovní klient. Odkazy na `.md` a `.markdown` otevře mdedit podle nastavení karet. Relativní cesty vycházejí ze složky dokumentu. Na nadpis lze přejít přes `#instalace` nebo `../README.md#instalace`.
 
 ## Vývoj a build
 

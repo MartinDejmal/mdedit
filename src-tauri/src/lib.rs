@@ -19,6 +19,8 @@ struct FileMetadata {
 }
 
 mod file_search;
+mod editor_links;
+use editor_links::{open_external_link, resolve_markdown_link};
 mod folder_browser;
 
 #[tauri::command]
@@ -275,8 +277,7 @@ async fn get_file_metadata(path: String) -> Result<FileMetadata, String> {
 
 #[tauri::command]
 fn open_release_page(url: String) -> Result<(), String> {
-    // Only the project's official, version-specific release pages may leave
-    // the webview. No shell is involved and API-provided URLs are never trusted.
+    // The update checker may only open the project's version-specific pages.
     let tag = url
         .strip_prefix("https://github.com/MartinDejmal/mdedit/releases/tag/")
         .ok_or("Unsupported release URL")?;
@@ -326,6 +327,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             start_file_search,
+            open_external_link,
+            resolve_markdown_link,
             cancel_file_search,
             open_release_page,
             get_launch_args,

@@ -6,6 +6,7 @@ import type { Editor } from "@tiptap/react";
 
 import type { InputDialogOptions } from "../ux/useAppUx";
 import { normalizeCodeBlockLanguage } from "./codeBlockSyntax";
+import { normalizeLinkUrl } from "./linkNavigation";
 
 type RequestInput = (options: InputDialogOptions) => Promise<string | null>;
 
@@ -43,7 +44,7 @@ export async function requestLinkUrl(requestInput: RequestInput, existingHref?: 
 
   if (enteredUrl === null) return null;
 
-  return normalizeUrl(enteredUrl) || null;
+  return normalizeLinkUrl(enteredUrl) || null;
 }
 
 export async function insertLink(editor: Editor, requestInput: RequestInput): Promise<void> {

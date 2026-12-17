@@ -86,6 +86,10 @@ tr{break-inside:avoid}
 <p>In source mode, <kbd>Ctrl+B</kbd> wraps the selection in double asterisks and <kbd>Ctrl+I</kbd> in single asterisks. Press the same shortcut again to remove the markers. With no selection, the cursor lands between the markers. In either mode, <kbd>Ctrl+K</kbd> opens the link dialog. The selected text becomes the link label, or the address itself if nothing is selected. Press Escape to cancel. On macOS, use Command instead of Ctrl.</p>
 <p>Save, Save As, export, file switching and unsaved-change protection work in both modes. Source find/replace includes Markdown syntax and can span lines. The formatting buttons are disabled and the outline is hidden in source mode. The Code font and current zoom apply. Counts and cursor line/column describe source text including markup; byte size describes the content ready to save. Empty source can be saved as 0 B.</p>
 <p>Undo/Redo works from the toolbar or Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z (also Ctrl/Cmd+Y in source). Replace all is one undo step. Switching modes or opening another file starts fresh history for that editor while retaining content changes. Switching files in source resets the cursor and scroll position to the start.</p>
+<h3>Opening links</h3>
+<p>Hover over a link in the visual editor or Markdown source to see its destination. Click normally to edit the text. Hold <kbd>Ctrl</kbd> and click to follow the link. On macOS, use <kbd>⌘</kbd> and click.</p>
+<p>HTTP and HTTPS links open in your default browser and <code>mailto:</code> links open in your email client. Links to <code>.md</code> and <code>.markdown</code> files open in mdedit according to your tab settings. Existing tabs retain unsaved edits. Other file types and protocols are blocked.</p>
+<p>Use <code>#installation</code> to jump to the “Installation” heading or <code>../README.md#installation</code> for the same heading in a file one folder up. Save a new document first so relative paths can resolve from its folder. For repeated headings, use GitHub’s numbering, such as <code>#installation-1</code> for the second occurrence.</p>
 </section>
 
 <section id="files"><h2>Opening, creating and saving documents</h2>
@@ -156,6 +160,7 @@ tr{break-inside:avoid}
 <tr><td>Undo / Redo</td><td>Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z</td></tr>
 <tr><td>Bold / Italic</td><td>Ctrl/Cmd+B / Ctrl/Cmd+I</td></tr>
 <tr><td>Insert link</td><td>Ctrl/Cmd+K</td></tr>
+<tr><td>Open link</td><td>Ctrl+click, Cmd+click on macOS</td></tr>
 <tr><td>List indentation</td><td>Tab / Shift+Tab</td></tr>
 <tr><td>Rename / Delete in Files</td><td>F2 / Delete on a file row</td></tr>
 <tr><td>Help</td><td>F1</td></tr>

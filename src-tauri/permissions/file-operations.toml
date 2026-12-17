@@ -70,3 +70,8 @@ commands.allow = ["relocate_markdown_document", "delete_markdown_document", "cre
 identifier = "allow-search-markdown-files"
 description = "Searches saved Markdown recursively and cancels this window's search."
 commands.allow = ["start_file_search", "cancel_file_search"]
+
+[[permission]]
+identifier = "allow-editor-links"
+description = "Resolve local Markdown paths and open validated web or mail links."
+commands.allow = ["open_external_link", "resolve_markdown_link"]

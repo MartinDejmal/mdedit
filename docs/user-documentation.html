@@ -86,6 +86,10 @@ tr{break-inside:avoid}
 <p>Ve zdroji obalí <kbd>Ctrl+B</kbd> výběr dvojitými hvězdičkami a <kbd>Ctrl+I</kbd> jednoduchými. Dalším stiskem stejné zkratky značky odeberete. Bez výběru se kurzor umístí mezi značky. V obou režimech otevře <kbd>Ctrl+K</kbd> dialog pro vložení odkazu. Jako text odkazu se použije výběr, případně samotná adresa. Klávesou Escape vložení zrušíte. Na macOS použijte místo Ctrl klávesu Command.</p>
 <p>Save, Save As, export, přepínání souborů a ochrana neuložených změn fungují v obou režimech. Hledání/nahrazování ve zdroji zahrnuje i Markdown značky a může procházet více řádků. Ve zdroji jsou vypnutá formátovací tlačítka na liště a skrytá osnova. Používá se font Code a aktuální zoom. Statistiky i řádek/sloupec odpovídají zdroji včetně značek, velikost v bajtech obsahu připravenému k uložení. Prázdný zdroj lze uložit jako 0 B.</p>
 <p>Undo/Redo je dostupné z lišty i přes Ctrl/Cmd+Z a Ctrl/Cmd+Shift+Z (ve zdroji také Ctrl/Cmd+Y). Náhrada všech shod je jeden krok Undo. Při přepnutí režimu nebo otevření jiného souboru začíná historie daného editoru znovu; změny obsahu přitom zůstávají zachované. Přepnutí souboru ve zdroji vrátí kurzor a posun na začátek.</p>
+<h3>Otevírání odkazů</h3>
+<p>Ve vizuálním editoru i ve zdroji Markdownu podržte ukazatel nad odkazem a zobrazí se jeho cíl. Běžným kliknutím upravíte text. Odkaz otevřete pomocí <kbd>Ctrl</kbd> a kliknutí, na macOS pomocí <kbd>⌘</kbd> a kliknutí.</p>
+<p>Adresy HTTP a HTTPS se otevřou v systémovém prohlížeči a <code>mailto:</code> v poštovním klientovi. Soubory <code>.md</code> a <code>.markdown</code> se otevřou přímo v mdedit podle nastavení karet. Již otevřená karta si uchová rozepsané změny. Ostatní typy souborů a protokoly jsou blokovány.</p>
+<p>Odkaz <code>#instalace</code> vás přesune na nadpis „Instalace“. Odkaz <code>../README.md#instalace</code> vyhledá stejný nadpis v souboru o složku výš. Relativní cesta vychází ze složky dokumentu, proto nový dokument nejprve uložte. U opakovaných nadpisů použijte podle pravidel GitHubu pro druhý výskyt <code>#instalace-1</code>.</p>
 </section>
 
 <section id="files"><h2>Otevření, nový dokument a ukládání</h2>
@@ -156,6 +160,7 @@ tr{break-inside:avoid}
 <tr><td>Undo / Redo</td><td>Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z</td></tr>
 <tr><td>Tučně / Kurzíva</td><td>Ctrl/Cmd+B / Ctrl/Cmd+I</td></tr>
 <tr><td>Vložit odkaz</td><td>Ctrl/Cmd+K</td></tr>
+<tr><td>Otevřít odkaz</td><td>Ctrl+klik, na macOS Cmd+klik</td></tr>
 <tr><td>Úroveň seznamu</td><td>Tab / Shift+Tab</td></tr>
 <tr><td>Přejmenovat / Smazat ve Files</td><td>F2 / Delete na řádku souboru</td></tr>
 <tr><td>Nápověda</td><td>F1</td></tr>

@@ -11,6 +11,14 @@ import type { DirectoryEntry, FileMetadata } from "../types";
 
 export type { DragDropEvent };
 
+export function openExternalLink(url: string): Promise<void> {
+  return invoke("open_external_link", { url });
+}
+
+export function resolveMarkdownLink(documentPath: string | null, path: string): Promise<string> {
+  return invoke("resolve_markdown_link", { documentPath, path });
+}
+
 /** Source lines are one-based. Ranges are half-open UTF-16 offsets. */
 export interface FileSearchMatch {
   path: string;

@@ -45,6 +45,7 @@ function AppContent() {
     handleExportHtml,
     handleExportPdf,
     handleInsertLink,
+    handleFollowLink,
     handleRemoveLink,
     handleInsertImage,
     activeCodeBlockLanguage,
@@ -123,6 +124,7 @@ function AppContent() {
           onOpenSearchResult={handleOpenSearchResult}
         />
         <EditorArea
+          onFollowLink={href => void handleFollowLink(href)}
           sourceSelection={sourceSelection}
           sourceMode={sourceMode} sourceText={sourceText} sourceDocumentRevision={sourceDocumentRevision}
           onSourceChange={changeSource} onSourceCursor={reportSourceCursor} sourceCursor={sourceCursor} sourceScrollTop={sourceScrollTop}

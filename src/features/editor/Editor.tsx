@@ -12,6 +12,7 @@ import { FilePlus, FolderOpen, Sparkles } from "lucide-react";
 import { EditorContent, type Editor } from "@tiptap/react";
 import { basename } from "../../lib/utils";
 import OutlineSidebar from "../../components/OutlineSidebar";
+import { useLinkHover, useVisualLinkEvents } from "./linkInteraction";
 import {
   areOutlineHeadingsEqual,
   extractOutlineFromDoc,
@@ -42,6 +43,7 @@ interface EditorProps {
   outlineSidebarWidth: number;
   onOutlineWidthChange: (width: number) => void;
   documentKey: string;
+  onFollowLink: (href: string) => void;
 }
 
 export default function EditorArea({
@@ -58,7 +60,10 @@ export default function EditorArea({
   outlineSidebarWidth,
   onOutlineWidthChange,
   documentKey,
+  onFollowLink,
 }: EditorProps) {
+  const links = useLinkHover(`${documentKey}:${sourceMode}:${sourceDocumentRevision}`);
+  useVisualLinkEvents(editor, !sourceMode && !showEmptyState, links.hover, onFollowLink);
   const [outlineHeadings, setOutlineHeadings] = useState<OutlineHeading[]>([]);
   const [activeHeadingId, setActiveHeadingId] = useState<string | null>(null);
   const outlineRef = useRef<OutlineHeading[]>([]);
@@ -157,7 +162,8 @@ export default function EditorArea({
   }
 
   return (
-    <div className="editor-main">
+    <div className={`editor-main${links.modifier ? " editor-link-modifier" : ""}`}>
+      {links.tooltip}
       {isOutlineVisible && !sourceMode ? (
         <OutlineSidebar
           headings={outlineHeadings}
@@ -169,7 +175,7 @@ export default function EditorArea({
       ) : null}
       <div ref={viewportRef} className="editor-wrapper">
         <div className="editor-zoom" style={{ zoom: zoom / 100 }}>
-          {sourceMode && <SourceEditor searchSelection={sourceSelection} text={sourceText} onChange={onSourceChange} documentRevision={sourceDocumentRevision} onCursor={onSourceCursor} cursor={sourceCursor} scrollTop={sourceScrollTop} readOnly={sourceReadOnly} />}
+          {sourceMode && <SourceEditor searchSelection={sourceSelection} text={sourceText} onChange={onSourceChange} documentRevision={sourceDocumentRevision} onCursor={onSourceCursor} cursor={sourceCursor} scrollTop={sourceScrollTop} readOnly={sourceReadOnly} onLinkHover={links.hover} onFollowLink={onFollowLink} linkModifier={links.modifier && !!links.hovered} />}
           <div hidden={sourceMode}><EditorContent editor={editor} className="editor-content" /></div>
         </div>
       </div>
